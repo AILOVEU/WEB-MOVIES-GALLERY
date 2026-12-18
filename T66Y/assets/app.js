@@ -10,6 +10,10 @@
  *
  * 点过记录：localStorage 存 tid -> 时间，支持取消、过滤（全部/只看/隐藏）。
  * 点标题打开原帖自动记为点过；行首 ○/✓ 按钮可手动切换。
+ *
+ * 「只看点过」的口径（2026-12-18 修）：点过记录是全库范围的，所以这个筛选
+ * 也必须在全库范围里找，不能受 state.depth（首屏只加载最新 100 页）限制，
+ * 否则更早页面里点过的帖子会整批漏掉（现象：已点过 31，筛选后只命中 5）。
  */
 (function () {
   var META = window.T66Y_META || {};
@@ -77,6 +81,11 @@
     updateSeenCount();
   }
   function isSeen(tid) { return !!seen[String(tid)]; }
+  function seenTotal() {
+    var n = 0;
+    for (var k in seen) if (seen.hasOwnProperty(k)) n++;
+    return n;
+  }
   function markSeen(tid, on) {
     tid = String(tid);
     if (on) seen[tid] = Date.now();
@@ -84,9 +93,7 @@
     saveSeen();
   }
   function updateSeenCount() {
-    var n = 0;
-    for (var k in seen) if (seen.hasOwnProperty(k)) n++;
-    el.seencount.textContent = '已点过 ' + n;
+    el.seencount.textContent = '已点过 ' + seenTotal();
   }
 
   /* ---------------- 分片加载 ---------------- */
@@ -208,8 +215,12 @@
       return pages;
     }
 
-    // 无筛选：只给最新的 state.depth 页，其余靠「加载更早的页」追加
-    var n = Math.min(PAGE_MAX - PAGE_MIN + 1, state.depth);
+    // 无筛选：只给最新的 state.depth 页，其余靠「加载更早的页」追加。
+    // 例外：「只看点过」找的是「我点过的帖」，点过记录覆盖全库（旧页面里的帖子
+    // 点过之后可能早就不在最新 100 页里了），所以这里必须放开到全库页码范围，
+    // 否则命中数必然少于点过总数。
+    var span = PAGE_MAX - PAGE_MIN + 1;
+    var n = state.seenFilter === 'only' ? span : Math.min(span, state.depth);
     for (var q = PAGE_MIN; q < PAGE_MIN + n; q++) pages.push(q);
     return pages;
   }
@@ -248,6 +259,20 @@
   /* ---------------- 渲染 ---------------- */
   var loadedPages = {};     // page -> records
   var currentRows = [];
+  var statNote = '';        // 底部状态栏后缀（目前只用于「只看点过」的对账提示）
+
+  /* 「只看点过」的对账：点过记录存在本机浏览器里，跟清单数据是两套数据。
+   * 清单每次重新生成都可能少几帖（帖子被删、移版，或本轮没抓到的页），
+   * 这时「命中数 < 已点过总数」是数据本身少了几条，不是筛选没生效，
+   * 所以在状态栏把差额摊开写清楚，避免又被当成 bug。
+   * 有标签/关键词时不提示：那时的差值是筛选造成的（点过 ∩ 标签），不是缺数据。
+   */
+  function seenOnlyNote(hitCount) {
+    if (state.seenFilter !== 'only') return '';
+    if (state.tags.length || state.kw) return '';
+    var miss = seenTotal() - hitCount;
+    return miss > 0 ? '（另有 ' + miss + ' 条点过帖已不在本清单）' : '';
+  }
 
   function renderTags() {
     el.chips.innerHTML = TAGS.map(function (t) {
@@ -337,7 +362,7 @@
     if (!total) {
       el.list.innerHTML = '';
       el.empty.style.display = '';
-      el.stat.textContent = '命中 0 帖';
+      el.stat.textContent = '命中 0 帖' + statNote;
       return;
     }
     el.empty.style.display = 'none';
@@ -350,7 +375,7 @@
 
     el.list.style.transform = 'translateY(' + (start * ROW_H) + 'px)';
     el.list.innerHTML = chunk.map(rowHtml).join('');
-    el.stat.textContent = '命中 ' + total + ' 帖 · 已渲染 ' + (end - start) + ' 行';
+    el.stat.textContent = '命中 ' + total + ' 帖 · 已渲染 ' + (end - start) + ' 行' + statNote;
   }
 
   function onScroll() {
@@ -375,12 +400,15 @@
     function go(kwHits) {
       if (token !== refreshToken) return;
       var pages = candidatePages(kwHits);
+      var allowedPages = {};
+      pages.forEach(function (pg) { allowedPages[pg] = 1; });
       var needShards = {};
       pages.forEach(function (pg) { needShards[shardOfPage(pg)] = 1; });
       var shardList = Object.keys(needShards).map(Number).sort(function (a, b) { return a - b; });
 
-      // 无筛选时：只加载最新的 state.depth 页，其余靠「加载更早的」按钮按片追加
-      if (!state.tags.length && !state.kw) {
+      // 无筛选时：只加载最新的 state.depth 页，其余靠「加载更早的」按钮按片追加。
+      // 「只看点过」例外：它要覆盖全库，见 candidatePages() 里的说明。
+      if (!state.tags.length && !state.kw && state.seenFilter !== 'only') {
         var maxShard = shardOfPage(PAGE_MIN + state.depth - 1);
         shardList = shardList.filter(function (si) { return si <= maxShard; });
       }
@@ -407,14 +435,19 @@
       function finish() {
         if (token !== refreshToken) return;
         var rows = [];
+        // loadedPages 只增不减（分片缓存），所以这里必须按本轮候选页再收一遍。
+        // 否则「只看点过」把全库分片都拉进来之后，切回「点过：全部」会直接把
+        // 161 页全倒出来，跟「首屏只看最新 100 页 + 加载更早的页」的口径打架。
         for (var k in loadedPages) {
           if (!loadedPages.hasOwnProperty(k)) continue;
+          if (!allowedPages[k]) continue;
           var recs = loadedPages[k];
           for (var j = 0; j < recs.length; j++) {
             if (pass(recs[j])) rows.push(recs[j]);
           }
         }
         currentRows = sortRows(rows);
+        statNote = seenOnlyNote(rows.length);
         el.loading.style.display = 'none';
         el.viewport.scrollTop = 0;
         paintVirtual();
@@ -482,9 +515,14 @@
   });
 
   el.clearseen.addEventListener('click', function () {
-    var n = Object.keys(seen).length;
+    var n = seenTotal();
     if (!n || !confirm('清空全部 ' + n + ' 条点过记录？')) return;
-    seen = {}; saveSeen(); paintVirtual();
+    seen = {}; saveSeen();
+    // 点过状态参与了筛选时，当前 rows 是按旧记录算出来的：
+    // 「只看点过」会剩下一堆本该消失的行和一句过期的对账提示，
+    // 「隐藏点过」则该露出来的行还藏着。这两类都必须重筛。
+    if (state.seenFilter !== 'all') { refresh(); return; }
+    paintVirtual();
   });
 
   // 点过按钮 / 点标题自动标记：事件委托
@@ -538,7 +576,9 @@
   var olderBtn = document.getElementById('older');
   function syncOlder() {
     if (!olderBtn) return;
-    var noFilter = !state.tags.length && !state.kw;
+    // 「只看点过」本来就是全库口径，depth 对它不起作用，按钮点了也不会有变化，
+    // 所以这种模式下直接藏掉，避免出现「点了没反应」的假按钮。
+    var noFilter = !state.tags.length && !state.kw && state.seenFilter !== 'only';
     var more = noFilter && (PAGE_MIN + state.depth - 1) < PAGE_MAX;
     olderBtn.style.display = more ? '' : 'none';
     if (more) {
@@ -554,7 +594,7 @@
     });
   }
 
-  /* ---------------- 启动 ---------------- */
+  /* 启动 */
   el.q.value = state.kw;
   el.sort.value = state.sort;
   el.seenfilter.value = state.seenFilter;
@@ -565,4 +605,16 @@
   renderTags();
   renderActive();
   refresh();
+
+  /* 离线测试钩子：_scripts/tests/test_seen_filter.mjs 在 node 里用假 DOM 跑
+   * 这份真实前端逻辑（不引入无头浏览器），所以要把状态和当前结果露出来。
+   * 静态页面上多挂一个引用没有副作用；`seen` 会被整体替换，所以给 getter。 */
+  window.T66Y_DEBUG = {
+    state: state,
+    seen: function () { return seen; },
+    refresh: refresh,
+    rows: function () { return currentRows; },
+    statNote: function () { return statNote; },
+    shardState: shardState
+  };
 })();
