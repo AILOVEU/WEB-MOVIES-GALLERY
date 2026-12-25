@@ -32,16 +32,16 @@
 
 ## 3. 数据现状与校验
 
-收录 **2435** 部（源站 2442 帖中排除了 7 篇教程/说明类非影片帖，见 `_scripts/skip_ids.txt`）｜
-海报引用 **2433**（本机 assets/images 仅存增量新图，历史海报已外迁；2 部无封面 + 7 张属被排除帖）｜
-剧照引用 **2758**（本机 assets/screenshots 2763 个文件，其中 5 张源站 404）｜最新 id **21752**（2026-12-22）。
+收录 **2436** 部（源站 2443 帖中排除了 7 篇教程/说明类非影片帖，见 `_scripts/skip_ids.txt`）｜
+海报引用 **2434**（本机 assets/images 仅存增量新图，历史海报已外迁；2 部无封面 + 7 张属被排除帖）｜
+剧照引用 **2759**（本机 assets/screenshots 2764 个文件，其中 5 张源站 404）｜最新 id **21774**（2026-12-24）。
 
 数字别凭印象改，随时重算：
 
 ```bash
-grep -c '"p": "assets/images/' data/data.js         # 有海报的记录数 → 2433
-grep -o '"assets/screenshots/' data/data.js | wc -l # 剧照引用数 → 2758
-ls assets/images | wc -l ; ls assets/screenshots | wc -l   # 本机文件数 → 7 / 2763（历史海报已外迁）
+grep -c '"p": "assets/images/' data/data.js         # 有海报的记录数 → 2434
+grep -o '"assets/screenshots/' data/data.js | wc -l # 剧照引用数 → 2759
+ls assets/images | wc -l ; ls assets/screenshots | wc -l   # 本机文件数 → 8 / 2764（历史海报已外迁）
 python _scripts/pipeline/02_new_movies.py --dry-run             # 已收录/帖数/新片数/排除命中一行看完
 ```
 
@@ -125,7 +125,7 @@ python -X utf8 $S/pipeline/08_build_remote_urls.py --dir=$D                   # 
 
 **验收自检**（每次必做）：① `pipeline/07_build_datajs.py` 重跑 diff 为空（幂等）；② 与本次步骤 0 生成的
 `_backup/<日期>/data.js.pre-update.bak`（路径见该目录 `manifest.txt`）
-逐字段比对，只允许新增记录有差异；③ 记录数 == `_rawdata/_raw_posts.json` 帖数 − `skip_ids.txt` 命中数（现 2442 − 7 = 2435）且 `dt` 降序；
+逐字段比对，只允许新增记录有差异；③ 记录数 == `_rawdata/_raw_posts.json` 帖数 − `skip_ids.txt` 命中数（现 2443 − 7 = 2436）且 `dt` 降序；
 ④ `p`/`sh` 引用文件落地检查（4 张缺失属基线，见第 10 节）。
 
 ## 8. 常见维护操作
