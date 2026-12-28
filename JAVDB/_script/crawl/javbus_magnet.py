@@ -167,6 +167,29 @@ def parse_samples(html):
     return out
 
 
+def parse_cover_title(html):
+    """详情页封面与标题：优先内联 var img（磁力接口同款），退回 og:image；标题取 og:title 或 <title>。
+
+    返回 (cover_url, title)。封面补成绝对地址（/pics/… 与 //… 两种写法都见过）。"""
+    cover = ""
+    m = IMG_RE.search(html or "")
+    if not m:
+        m = re.search(r'<meta\s+property="og:image"\s+content="([^"]+)"', html or "")
+    if m:
+        u = htmllib.unescape(m.group(1)).strip()
+        if u.startswith("//"):
+            u = "https:" + u
+        elif u.startswith("/"):
+            u = BASE + u
+        cover = u
+    t = re.search(r'<meta\s+property="og:title"\s+content="([^"]+)"', html or "") \
+        or re.search(r"<title>([^<]+)</title>", html or "")
+    title = htmllib.unescape(t.group(1)).strip() if t else ""
+    # og:title 偶带站点后缀（"番号 名称 - JavBus"）；去掉常见尾巴
+    title = re.sub(r"\s*[-–—|]\s*(JavBus[^-–—|]*|磁力鏈接?|迅雷下载.*)$", "", title, flags=re.I).strip()
+    return cover, title
+
+
 # javbus 详情页上「视频预告」的痕迹（2026-11-25 实测：44 个样本全部没有）
 VIDEO_MARKS = (
     re.compile(r"<video", re.I),
@@ -204,9 +227,11 @@ def fetch_detail(code, timeout=30, retries=3):
             if attempt < retries - 1:
                 time.sleep(3 + attempt * 4)
             continue
+        cover, title = parse_cover_title(html)
         # 番号不存在
         if "找不到" in html or "not found" in html.lower():
-            return {"magnets": [], "samples": [], "has_video": False, "video_marks": []}
+            return {"magnets": [], "samples": [], "has_video": False, "video_marks": [],
+                    "cover": "", "title": ""}
         samples = parse_samples(html)
         has_video, marks = has_video_preview(html)
         mg, mu, mi = GID_RE.search(html), UC_RE.search(html), IMG_RE.search(html)
@@ -214,7 +239,8 @@ def fetch_detail(code, timeout=30, retries=3):
             # 没有 gid：页面正常但无磁力（如「無磁力連結」）
             if "磁力" in html:
                 return {"magnets": [], "samples": samples,
-                        "has_video": has_video, "video_marks": marks}
+                        "has_video": has_video, "video_marks": marks,
+                        "cover": cover, "title": title}
             return None
         gid = mg.group(1)
         uc = mu.group(1) if mu else "0"
@@ -225,7 +251,8 @@ def fetch_detail(code, timeout=30, retries=3):
         got = parse(body)
         if got is not None:
             return {"magnets": got, "samples": samples,
-                    "has_video": has_video, "video_marks": marks}
+                    "has_video": has_video, "video_marks": marks,
+                    "cover": cover, "title": title}
         if attempt < retries - 1:
             time.sleep(3 + attempt * 4)
     return None

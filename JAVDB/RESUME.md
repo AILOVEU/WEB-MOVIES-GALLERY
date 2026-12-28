@@ -403,6 +403,7 @@ $py='python'; $w='<工程根>/script'   # 在本机：d:/workspace/z_WEB-MOVIES-
 | **TG 合集帖定点补下**（`--codes` 跑不出来的番号，按 msg id 直下 + 硬链接） | `_script/tg_video_dl/.venv/Scripts/python.exe _script/tg_video_dl/dl_msg.py --ids 1383 --alias SONE-174,SSIS-928,SSIS-889`（先加 `--dry-run` 看这条帖是什么） |
 | 按发行年份筛 TG 待下名单 | `python _script/manifest/tg_series_gap.py --since 2023 --until 2026 --out _pipeline/<日期>/series_2023_2026.txt` |
 | **LTX 磁力表外部并入**（评论区/网盘整理的表，补站内 api 没有的链接） | `python _script/build/ltx_merge_table.py --csv <一览表.csv> --dry-run` → 去掉 `--dry-run` 落盘（明细 `_pipeline/<日期>/ltx_table_added.json`） |
+| **年度影迷大赏榜单**（javdb586.com/reports/<年份> → TOP250 视图新标签「年度大赏」） | `python _script/crawl/reports_update.py --year=2026`（`--dry-run` 只报覆盖率；`--no-fetch` 跳过 JavBus）。产出 `data/site/reports<年份>.js`（JAVDB_RANKINGS.reports<年份> + JAVDB_EXT_MOVIES + __REPORTS_FIX 防快照覆盖）；本地缺的番号走 JavBus 补封面/标题，磁力只增不删并进 `data/state/magnets.js` 后自动重建 16 桶 + bump_refs。详见第 6.3 节 |
 
 ### 6.1 LTX 磁力库（`data/site/ltx.js`）一步到位
 
@@ -454,6 +455,24 @@ $py='python'; $w='<工程根>/script'   # 在本机：d:/workspace/z_WEB-MOVIES-
 空链接行整行丢弃（不留任何记录），表内重复链接只写一次；当日已有 `ltx.js` 备份时改写为 `ltx_before_<HHMMSS>.js`，
 避免同日两步互相覆盖改前快照。2026-11-06 首跑：表 168 行 → 已有链接 125、表内重复 5、空链接丢弃 4、
 无法归属 1（一条只有 hash 的裸 magnet），实写 **33 条链接 / 32 个番号，新建 key 0**（番号 1715 不变，链接 1769 → 1802）。
+
+### 6.3 年度影迷大赏榜单（`data/site/reports<年份>.js`，2026-12-28 上线）
+
+`_script/crawl/reports_update.py` 抓 `https://javdb586.com/reports/<年份>`（游客可访问，走 7890 代理），
+把 7 个影视榜单（有码/无码/欧美/FC2 TOP5 + 最受期待/可播热播/经典翻红 TOP10）并入 **TOP250 视图**：
+
+- 数据结构复用 `window.JAVDB_RANKINGS`，cat key=`reports<年份>`，7 榜单=variants（前端 `t-vsel` 按钮组自动出现）。
+- 顶部新增 `#t-catsel` 标签按钮（TOP250 ⇄ 年度大赏），偏好随 `pref.top250.cat` 持久；切到年度榜时快照下拉隐藏。
+- `resolve` 兜底链：`MOVIES[code] → JAVDB_EXT_MOVIES[code] → 远程搜索壳`。**EXT 是给本地缺库番号的补充**：
+  JavBus 详情页封面（`javbus_magnet.fetch_detail` 2026-12-28 起返回 cover/title）优先，
+  取不到退回年报页 jdbstatic 缩略图；`c0.jdbstatic.com` 已在 OpenCode 图片白名单。
+- 磁力走通用管线：新抓 JavBus 磁力按 link 去重**只增不删**并入 `data/state/magnets.js`（改前快照 `_backup/<日期>/`），
+  随后 `magnet_buckets.rebuild()` 重建 16 桶，弹窗自动展示（tags 带 `JAVBUS` 来源标）。
+- ⚠ `data/top250_versions/*.js` 快照会**整体重写** `window.JAVDB_RANKINGS` → 年度榜会随切快照消失；
+  所以 reports js 同时把 ranking 存进 `window.__REPORTS_FIX`，`loadVersion` 回来时自动补键，切版本不丢榜。
+- 首跑 2026-12-28：41 番号（movies.js 命中 19），EXT 22 条全部有封面，JavBus 磁力新增 105 条（DASS-832×46、SNOS-461×25、GOJU-306×13 等）；
+  欧美类（Blacked/Tushy 等日期式番号）JavBus 无页面 → 封面用年报 thumb、磁力留空。
+- 2027 年换新榜：直接 `--year=2027`，再在 index.html 共享数据区照抄一行 `<script src="data/site/reports2027.js?v=…">` 即可。
 
 ---
 
