@@ -507,6 +507,7 @@ node _script/verify/reports_modal_check.js                     # CDP 端到端�
      按 `JAVDB_RPT_PAGE` 的 local↔远程映射即时对调页面所有 `<img>`（MutationObserver 覆盖 JS 动态渲染与弹窗）。
      右侧「↺ 刷新/重置」按钮已按用户要求删除（2026-12-29），index 与年报页两边同步。
      ⚠ 年报页的 `:root` 变量（`--bg/--gold/…`）与 index 不同名，导航 CSS 颜色写死，不吃原页变量；
+     另：原页 `.hero` 68px 顶留白是配旧 62px topbar 的，换通用导航后压紧为桌面 22px / ≤520px 14px；
   4. `href="/"` → `index.html`（页脚返回主站/回顶）；favicon 改绝对地址；
   5. `/makers/ /video_codes/ /series/ /lists/` → `https://javdb586.com/...` 绝对地址（**不在弹窗范围，保持跳站外**）；
   6. 末尾注入弹窗层（`<style>` + `#rdMask/#rdStage` + `<script>`，模板见下）；

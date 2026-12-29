@@ -31,6 +31,11 @@
 }
 .sitenav .imgmode .btn:hover { color: #e8eaf0; border-color: #6b7385; }
 .sitenav .imgmode .btn.on { background: #e85d3d; color: #fff; border-color: #e85d3d; font-weight: 600; }
+/* 原页 .hero 的 68px 顶留白本来是配它自己 62px 的 sticky topbar 的；
+   换成通用 46px .sitenav 后那截空隙太大（用户截图圈出的就是这块），压紧。 */
+.hero { padding-top: 22px; }
+@media(max-width:520px) { .hero { padding-top: 14px; } }
+
 @media(max-width:560px) {
   .sitenav { padding: 0 12px; gap: 8px; }
   .sitenav .sbrand { font-size: 13px; }

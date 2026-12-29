@@ -154,6 +154,9 @@ const AUDIT = `(function(){
   })()`));
   ok('年报页：无横向溢出', rp.scrollW <= rp.vw + 1, 'scrollW ' + rp.scrollW + ' / vw ' + rp.vw);
   ok('年报页：使用通用 .sitenav（无原 topbar / 无安全模式）', !rp.oldTop && !rp.safe && rp.navH > 0 && (!rp.navLinks || rp.navLinks.length === 0), 'nav h=' + rp.navH + (rp.oldTop ? ' 仍有 .topbar' : '') + (rp.safe ? ' 仍有安全模式' : ''));
+  const heroGap = await ev("(function(){var n=document.querySelector('.sitenav').getBoundingClientRect(),e=document.querySelector('.hero-eyebrow').getBoundingClientRect();return Math.round(e.top-n.bottom);})()");
+  const heroLim = W <= 640 ? 26 : 34;
+  ok('年报页：导航到首屏徽章的空隙已压紧', heroGap >= 0 && heroGap <= heroLim, heroGap + 'px (上限 ' + heroLim + ')');
   const expectCols = W <= 640 ? /crowns-grid:2列/ : /crowns-grid:5列/;
   ok('年报页：网格列数符合视口档位', expectCols.test(rp.wide.join(',')), rp.wide.slice(0, 6).join(' '));
   await shot('mob_07_reports_top.jpg');
