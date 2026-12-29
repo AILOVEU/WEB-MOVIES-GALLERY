@@ -1021,7 +1021,9 @@ function switchView(name){
   prefSet({view:name});
 }
 document.querySelectorAll('#topnav a').forEach(a=>a.addEventListener('click', e=>{ if(!a.dataset.view) return; e.preventDefault(); switchView(a.dataset.view); window.scrollTo({top:0}); }));
-const _savedView = prefGet().view;
+/* 支持从年报页通用导航直链进某个视图：index.html?view=collection|mylist|top250 */
+const _qView = (function(){ try { return new URLSearchParams(location.search).get('view') || ''; } catch(e){ return ''; } })();
+const _savedView = ['collection','mylist','top250'].includes(_qView) ? _qView : prefGet().view;
 switchView(['collection','mylist','top250'].includes(_savedView) ? _savedView : 'mylist');
 </script>
 </body>

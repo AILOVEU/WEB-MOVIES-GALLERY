@@ -22,17 +22,23 @@ import reports_page as R
 
 
 def expected(a, year):
-    """把 transform() 里的改写规则原样重放一遍（不含注入块）。"""
-    t = R.CF_RE.sub("", a)
-    t = t.replace('href="/"', 'href="index.html"')
-    for tag in ("favicon.ico", "apple-touch-icon.png"):
-        t = t.replace('href="/%s"' % tag, 'href="%s/%s"' % (R.ORIGIN, tag))
-    for kind in R.EXTERNAL_KINDS:
-        t = t.replace('href="/%s/' % kind, 'href="%s/%s/' % (R.ORIGIN, kind))
-    t, _n = R.localize(t, R.local_url_map(year))      # 本地图改写（只换此刻在盘的）
-    k = t.find("const MOVIES_BY_TYPE = ")
-    kk = t.index(";\n", k) + 2
-    return t[:kk] + "window.JAVDB_RPT_MOVIES = MOVIES_BY_TYPE;\n" + t[kk:]
+    """把 transform() 里的改写规则原样重放一遍（不含注入块：通用导航 + 弹窗层）。"""
+    t, _n = R.core_html(a, year, R.local_url_map(year))
+    return t
+
+
+def strip_injections(clone):
+    """去掉两处构建注入：top-of-body 的通用站点导航、</body> 前的弹窗层。"""
+    i = clone.find(R.NAV_START)
+    j = clone.find(R.NAV_END)
+    if i < 0 or j < 0 or j < i:
+        raise SystemExit("克隆页里找不到通用站点导航注入块")
+    core = clone[:i] + clone[j + len(R.NAV_END):]
+    mi = core.find("\n<!-- ===== 内置弹窗层")
+    mj = core.rfind("</body>")
+    if mi < 0 or mj < 0:
+        raise SystemExit("克隆页里找不到弹窗层注入块 / </body>")
+    return core[:mi] + core[mj:], core[mi:mj]
 
 
 def main():
@@ -47,9 +53,7 @@ def main():
         return 2
     orig = io.open(src, encoding="utf-8", errors="ignore").read()
     clone = io.open(page, encoding="utf-8").read()
-    i = clone.find("\n<!-- ===== 内置弹窗层")
-    j = clone.rfind("</body>")
-    core = clone[:i] + clone[j:]
+    core, inj = strip_injections(clone)
     exp = expected(orig, a.year)
     print("原页 %d B / 预期改写 %d B / 克隆去注入 %d B" % (len(orig), len(exp), len(core)))
     ok = exp == core
@@ -61,10 +65,12 @@ def main():
         print("首个差异 @", p)
         print("  预期:", repr(exp[max(0, p - 60):p + 90]))
         print("  实际:", repr(core[max(0, p - 60):p + 90]))
-    inj = clone[i:j]
-    print("注入块 %d KB" % (len(inj) // 1024))
+    print("注入块 %d KB（通用导航 %d B + 弹窗层）"
+          % (len(inj) // 1024, len(clone[clone.find(R.NAV_START):clone.find(R.NAV_END) + len(R.NAV_END)])))
     for probe in ("reports%s_page.js" % a.year, "reports%s.js" % a.year, "#rdMask", 'id="rdStage"', "__rdImgErr"):
         print("  注入含 %-20s : %s" % (probe, probe in inj))
+    for gone in ('class="topbar"', "safe-toggle", "safe-banner", "toggleSafeMode", "safe-mode"):
+        print("  已去掉 %-20s : %d 处" % (gone, core.count(gone)))
     for left in ('href="/v/', 'href="/actors/'):
         print("  保留站内 %s : %d 处（交给弹窗层拦截）" % (left, core.count(left)))
     for kind in R.EXTERNAL_KINDS:

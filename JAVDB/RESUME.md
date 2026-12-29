@@ -496,14 +496,24 @@ node _script/verify/reports_modal_check.js                     # CDP 端到端�
   `actors`（38 条：演员 id → 姓名/头像/涨粉/标签/代表作/出现过的榜单）、`tabLabels`。
   片池 80 部的明细**不复制**——原页内联的 `const MOVIES_BY_TYPE` 后面由构建脚本补一行
   `window.JAVDB_RPT_MOVIES = MOVIES_BY_TYPE;` 直接复用（顶层 const 不挂 window，这是老规矩，见 11.7）。
-- **产物 2** `reports<年份>.html`：除以下 5 类改写外与原页**逐字节相同**（`verify_reports_clone.py` 就是拿这个当断言的）：
+- **产物 2** `reports<年份>.html`：除以下改写外与原页**逐字节相同**（`verify_reports_clone.py` 就是拿这个当断言的）：
   1. 删 Cloudflare beacon（file:// 下只会报错）；
-  2. `href="/"` → `index.html`（返回主站/品牌标/回顶 5 处）；favicon 改绝对地址；
-  3. `/makers/ /video_codes/ /series/ /lists/` → `https://javdb586.com/...` 绝对地址（**不在弹窗范围，保持跳站外**）；
-  4. 末尾注入弹窗层（`<style>` + `#rdMask/#rdStage` + `<script>`，模板见下）；
-  5. `/v/`（73 个静态锚点 + JS 渲染的 podium/gallery）与 `/actors/`（52 个）**href 原样不动**，
+  2. **去掉原页自带的顶部操作栏 `.topbar`（品牌 logo/锚点导航/返回主站/安全模式按钮）与安全模式整套功能**
+     （`#safeToggle`、`.safe-banner`、`body.safe-mode` CSS、`applySafeMode/toggleSafeMode` JS、`annual<年>_safe_mode`
+     持久化、相关 media 规则），`strip_chrome()` 找不到这些锚点会直接报错拒绝生成；
+  3. `<body>` 最前注入**通用站点导航 `.sitenav`**（与 `index.html` 同款，模板 `templates/reports_sitenav.{html,css,js}`）：
+     `收藏/片单/TOP250` 指向 `index.html?view=collection|mylist|top250`（index 底部支持 `?view=` 直开对应视图），
+     `年度大赏` 指向 `reports<年>.html` 并高亮；「本地图/原始图」读写与 index 相同的 `javdb_img_mode`，
+     按 `JAVDB_RPT_PAGE` 的 local↔远程映射即时对调页面所有 `<img>`（MutationObserver 覆盖 JS 动态渲染与弹窗）；
+     「重置」清 `javdb_prefs` + `javdb_img_mode` 后刷新（同 index.html）。
+     ⚠ 年报页的 `:root` 变量（`--bg/--gold/…`）与 index 不同名，导航 CSS 颜色写死，不吃原页变量；
+  4. `href="/"` → `index.html`（页脚返回主站/回顶）；favicon 改绝对地址；
+  5. `/makers/ /video_codes/ /series/ /lists/` → `https://javdb586.com/...` 绝对地址（**不在弹窗范围，保持跳站外**）；
+  6. 末尾注入弹窗层（`<style>` + `#rdMask/#rdStage` + `<script>`，模板见下）；
+  7. `/v/`（73 个静态锚点 + JS 渲染的 podium/gallery）与 `/actors/`（52 个）**href 原样不动**，
      由注入层在 **document 捕获阶段** `preventDefault + stopPropagation` 接管 → 好处是 JS 后来渲染的卡片天然生效。
-- **模板才是源文件**：`_script/build/templates/reports_modal.{css,js}`，改弹窗改这里再重跑构建，**别改产物 HTML**。
+- **模板才是源文件**：`_script/build/templates/reports_modal.{css,js}` + `reports_sitenav.{html,css,js}`，
+  改弹窗/导航改这里再重跑构建，**别改产物 HTML**。
   样式沿用原页 CSS 变量（`--gold/--bg-card/--radius`），所以弹窗看着像年报页自己的组件。
 - **影片弹窗**内容：封面（本地→jdbstatic covers→DMM alt→thumbs→SVG 的 onerror 链）、番号+评分+人评、
   标题、演员 chip（可点→女优弹窗）、厂牌、发行日、想看/看过/浏览/源站磁力数、
@@ -520,12 +530,15 @@ node _script/verify/reports_modal_check.js                     # CDP 端到端�
   页面加载与原页完全一致；`reports<年份>_page.js` 与 `reports<年份>.js` 很小，正常 `<script src>`。
 - 数据没到位时弹窗先渲染骨架（`.rd-skel`），磁力/剧照分桶回来后**只替换对应区块**，不重绘整窗（免得打断播放）。
 - 入口：`index.html` 顶部导航「年度大赏」= 独立第四分类直链（2026-12-29 起；原先 TOP250 内的二级切换条与「原页版 ↗」按钮已删）。
-  ⚠ `#topnav` 的切换脚本已加 `if(!a.dataset.view) return;`，否则直链会被 preventDefault 吃掉。
+  `reports<年>.html` 现在也顶着一模一样的通用 `.sitenav`（原页 `.topbar` 与安全模式已删，2026-12-29）。
+  ⚠ `#topnav` 的切换脚本已加 `if(!a.dataset.view) return;`，否则直链会被 preventDefault 吃掉；
+  index.html 支持 `?view=collection|mylist|top250` 直接进入对应视图（年报页导航用）。
 - 手机端（2026-12-29）：`index.html` 加 `@media(max-width:640px)` 布局重排——导航单行横滑不再折行压住视图头部、
   三视图头部按「一行一件事」重排、筛选 chips 横滑、弹层贴边；`reports2026.html` 用原页自带 1100/820/520 响应式 +
   弹窗层断点。体检：`node _script/verify/mobile_check.js [宽] [高]`（默认 390x844，手机断言；传 1280 800 跑桌面档）。
-- 验收基线（2026-12-29）：32 项断言全过；荣誉墙 5 张、片池卡片 20 张、女优锚点 52、影片锚点 93（静态 73 + JS 20）；
-  安全模式 / 赛道切换 / 可播筛选 / 锚点导航 均不受影响；截图在 `_logs/shots/rdv_*.png`。
+- 验收基线（2026-12-29 三次）：`reports_modal_check.js` **49 项全过**；荣誉墙 5 张、片池卡片 20 张、女优锚点 52、
+  影片锚点 93（静态 73 + JS 20）；通用 `.sitenav`、4 分类链接、本地图↔原始图切换、`.topbar`/安全模式已移除；
+  赛道切换 / 可播筛选 / 6 个区块锚点 均不受影响；截图在 `_logs/shots/rdv_*.png`。
 - **封面 / 女优照片落本地**（2026-12-29 补）：原页用的是 `c0.jdbstatic.com` 远程图，断网就是白块，
   所以加了 `_script/build/reports_assets.py`，把年报这批图落到**全站同一套目录**里：
   ```bash

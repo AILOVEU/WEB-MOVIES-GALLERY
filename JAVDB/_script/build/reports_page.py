@@ -384,6 +384,89 @@ def build_js(year, data, version):
 # ---------------------------------------------------------------- 产物 2：克隆页
 CF_RE = re.compile(r"<script>\(function\(\)\{function c\(\)\{var b=a\.contentDocument[\s\S]*?</script>\n?")
 
+NAV_START = "\n<!-- ===== 通用站点导航（构建注入，勿手改；改模板 _script/build/templates/reports_sitenav.*） ===== -->\n"
+NAV_END = "<!-- ===== /通用站点导航 ===== -->\n"
+
+# 年报原页自带的顶部操作栏 / 安全模式（2026-12-29 按用户要求去掉：
+# 顶部改用与 index.html 相同的通用 .sitenav，安全模式整个功能删除）
+CHROME_CSS_SELECTORS = [
+    r"body\.safe-mode img", r"body\.safe-mode \.safe-toggle", r"body\.safe-mode \.safe-banner",
+    r"\.safe-banner", r"\.safe-toggle", r"\.safe-toggle:hover",
+    r"\.topbar", r"\.topbar-inner", r"\.brand-group", r"\.brand-logo", r"\.brand-logo:hover",
+    r"\.brand-logo \.javdb-logo-svg", r"\.brand-sep", r"\.brand", r"\.brand-year",
+    r"\.brand-title", r"\.topbar-actions", r"\.home-link", r"\.home-link:hover",
+    r"\.nav-links", r"\.nav-links::-webkit-scrollbar", r"\.nav-links a",
+    r"\.nav-links a:hover,\s*\.nav-links a\.active", r"\.home-link,\s*\.safe-toggle",
+]
+CHROME_HTML_PATTERNS = [
+    (r"<header class=\"topbar\">[\s\S]*?</header>[ \t]*\n?", "topbar"),
+    (r"<div class=\"safe-banner\">[\s\S]*?</div>[ \t]*\n?", "safe-banner"),
+]
+CHROME_JS_PATTERNS = [
+    (r"// Safe mode persistence[ \t]*\nfunction applySafeMode\(on\) \{[\s\S]*?\n\}\n"
+     r"try \{\n  if \(localStorage\.getItem\(\"annual\d+_safe_mode\"\) === \"1\"\) applySafeMode\(true\);\n"
+     r"\} catch \(e\) \{\}[ \t]*\n?", "safe-mode-js"),
+    (r"[ \t]*/\* Safe Mode \*/[ \t]*\n", "safe-mode-comment"),
+    (r"[ \t]*/\* Nav \*/[ \t]*\n", "nav-comment"),
+]
+
+
+def _drop_css_rules(s, selectors):
+    for sel in selectors:
+        pat = re.compile(r"^[ \t]*" + sel + r"[ \t]*\{[^{}]*\}[ \t]*\r?\n?", re.M)
+        s, n = pat.subn("", s)
+        if not n:
+            raise SystemExit("原页里找不到要删的 CSS 规则 %r（结构变了？）" % sel)
+    return s
+
+
+def strip_chrome(t):
+    """删掉年报原页自带的顶部操作栏（.topbar）与安全模式（按钮/横幅/CSS/JS）。"""
+    for pat, name in CHROME_HTML_PATTERNS:
+        t, n = re.subn(pat, "", t, count=1)
+        if not n:
+            raise SystemExit("原页里找不到要删的元素 %s（结构变了？）" % name)
+    for pat, name in CHROME_JS_PATTERNS:
+        t, n = re.subn(pat, "", t, count=1)
+        if not n:
+            raise SystemExit("原页里找不到要删的脚本/注释 %s（结构变了？）" % name)
+    t = _drop_css_rules(t, CHROME_CSS_SELECTORS)
+    return t
+
+
+def sitenav_html(year):
+    s = io.open(os.path.join(TPL, "reports_sitenav.html"), encoding="utf-8").read()
+    return s.replace("{year}", str(year))
+
+
+def core_html(html_text, year, urlmap=None):
+    """克隆页里除「通用站点导航 + 弹窗层」之外的全部改写（verify 对账复用同一函数）。"""
+    out = strip_chrome(html_text)
+    out = CF_RE.sub("", out)
+    if "cdn-cgi/challenge-platform" in out:
+        log("警告：Cloudflare beacon 没删干净")
+
+    # 站内根链接 → 本地入口
+    out = out.replace('href="/"', 'href="index.html"')
+    for tag in ("favicon.ico", "apple-touch-icon.png"):
+        out = out.replace('href="/%s"' % tag, 'href="%s/%s"' % (ORIGIN, tag))
+    # 非弹窗范围的站内链接 → 原站绝对地址
+    for kind in EXTERNAL_KINDS:
+        out = out.replace('href="/%s/' % kind, 'href="%s/%s/' % (ORIGIN, kind))
+    # 本地图优先（只换此刻在盘的；搬走的保持远程，视觉一致）
+    nloc = 0
+    if urlmap:
+        out, nloc = localize(out, urlmap)
+
+    # 原页内联数据补一个 window 别名（弹窗层要读，但不动原页逻辑）
+    alias = "const MOVIES_BY_TYPE = "
+    i = out.find(alias)
+    if i < 0:
+        raise SystemExit("原页里找不到 MOVIES_BY_TYPE，拒绝生成（结构变了？）")
+    j = out.index(";\n", i) + 2
+    out = out[:j] + "window.JAVDB_RPT_MOVIES = MOVIES_BY_TYPE;\n" + out[j:]
+    return out, nloc
+
 
 def local_url_map(year, only_disk=True):
     """从 data/site/reports<年>_page.js 取「远程图 URL -> 本地路径」映射。
@@ -443,40 +526,28 @@ def localize(html, urlmap):
 
 
 def transform(html_text, year, version, urlmap=None):
-    out = html_text
-    n0 = len(out)
-    out = CF_RE.sub("", out)
-    if "cdn-cgi/challenge-platform" in out:
-        log("警告：Cloudflare beacon 没删干净")
+    n0 = len(html_text)
+    out, nloc = core_html(html_text, year, urlmap)
 
-    # 站内根链接 → 本地入口
-    out = out.replace('href="/"', 'href="index.html"')
-    for tag in ("favicon.ico", "apple-touch-icon.png"):
-        out = out.replace('href="/%s"' % tag, 'href="%s/%s"' % (ORIGIN, tag))
-    # 非弹窗范围的站内链接 → 原站绝对地址
-    for kind in EXTERNAL_KINDS:
-        out = out.replace('href="/%s/' % kind, 'href="%s/%s/' % (ORIGIN, kind))
-    # 本地图优先（只换此刻在盘的；搬走的保持远程，视觉一致）
-    nloc = 0
-    if urlmap:
-        out, nloc = localize(out, urlmap)
+    # 通用站点导航：放在 <body> 最前（sticky 顶部），与 index.html 同一套 .sitenav
+    body_tag = "<body>"
+    bi = out.find(body_tag)
+    if bi < 0:
+        raise SystemExit("原页没有 <body>")
+    nav = NAV_START + sitenav_html(year) + NAV_END
+    bj = bi + len(body_tag)
+    out = out[:bj] + nav + out[bj:]
 
-    # 原页内联数据补一个 window 别名（弹窗层要读，但不动原页逻辑）
-    alias = "const MOVIES_BY_TYPE = "
-    i = out.find(alias)
-    if i < 0:
-        raise SystemExit("原页里找不到 MOVIES_BY_TYPE，拒绝生成（结构变了？）")
-    j = out.index(";\n", i) + 2
-    out = out[:j] + "window.JAVDB_RPT_MOVIES = MOVIES_BY_TYPE;\n" + out[j:]
-
+    nav_css = io.open(os.path.join(TPL, "reports_sitenav.css"), encoding="utf-8").read()
+    nav_js = io.open(os.path.join(TPL, "reports_sitenav.js"), encoding="utf-8").read()
     css = io.open(os.path.join(TPL, "reports_modal.css"), encoding="utf-8").read()
     js = io.open(os.path.join(TPL, "reports_modal.js"), encoding="utf-8").read()
     small = ['reports%s_page.js' % year, 'reports%s.js' % year]
     tags = "\n".join('<script src="data/site/%s?v=%s"></script>' % (f, version) for f in small)
     inject = ("\n<!-- ===== 内置弹窗层（构建注入，勿手改；改模板 _script/build/templates/reports_modal.*） ===== -->\n"
-              + tags + "\n<style>\n" + css + "\n</style>\n"
+              + tags + "\n<style>\n" + nav_css + "\n" + css + "\n</style>\n"
               + '<div id="rdMask" role="dialog" aria-modal="true"><div id="rdStage"></div></div>\n'
-              + "<script>\n" + js + "\n</script>\n")
+              + "<script>\n" + nav_js + "\n" + js + "\n</script>\n")
     k = out.rfind("</body>")
     if k < 0:
         raise SystemExit("原页没有 </body>")

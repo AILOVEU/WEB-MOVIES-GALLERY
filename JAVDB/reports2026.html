@@ -51,113 +51,7 @@
   a { color: inherit; text-decoration: none; }
   img { display: block; max-width: 100%; }
 
-  /* Safe Mode */
-  body.safe-mode img {
-    filter: blur(18px) brightness(0.55) saturate(0.6);
-    transform: scale(1.06);
-  }
-  body.safe-mode .safe-toggle {
-    background: var(--gold);
-    color: #0b0c12;
-    border-color: var(--gold);
-  }
-  body.safe-mode .safe-banner { display: flex; }
-  .safe-banner {
-    display: none;
-    position: fixed;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 90;
-    background: rgba(17, 19, 28, 0.92);
-    border: 1px solid var(--gold-border);
-    color: var(--gold-bright);
-    padding: 8px 18px;
-    border-radius: 999px;
-    font-size: 13px;
-    align-items: center;
-    gap: 10px;
-    backdrop-filter: blur(12px);
-    box-shadow: 0 12px 32px rgba(0,0,0,0.55);
-  }
 
-  /* Nav */
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 80;
-    background: rgba(8, 9, 14, 0.78);
-    backdrop-filter: blur(16px);
-    border-bottom: 1px solid rgba(255,255,255,0.06);
-  }
-  .topbar-inner {
-    max-width: var(--container);
-    margin: 0 auto;
-    padding: 0 24px;
-    height: 62px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-  .brand-group {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-  }
-  .brand-logo {
-    display: inline-flex;
-    align-items: center;
-    flex-shrink: 0;
-    opacity: 0.96;
-    transition: opacity 0.2s, transform 0.2s;
-  }
-  .brand-logo:hover { opacity: 1; transform: scale(1.03); }
-  .brand-logo .javdb-logo-svg { height: 26px; width: auto; display: block; }
-  .brand-sep {
-    width: 1px;
-    height: 18px;
-    background: rgba(255,255,255,0.16);
-    flex-shrink: 0;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-    font-size: 14px;
-  }
-  .brand-year {
-    background: linear-gradient(135deg, #f4dca8, #c89747);
-    color: #090a0f;
-    padding: 2px 8px;
-    border-radius: 6px;
-    font-size: 12.5px;
-    font-weight: 800;
-  }
-  .topbar-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-  }
-  .home-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    border: 1px solid rgba(255,255,255,0.14);
-    background: rgba(255,255,255,0.04);
-    color: var(--text-sub);
-    font-size: 12.5px;
-    white-space: nowrap;
-    transition: all 0.2s;
-  }
-  .home-link:hover { border-color: var(--gold); color: var(--gold-bright); background: rgba(218,179,108,0.1); }
   .hero-logo-link {
     display: inline-flex;
     align-items: center;
@@ -198,41 +92,6 @@
     font-weight: 600;
   }
   .back-top.back-home:hover { border-color: var(--gold); background: rgba(218,179,108,0.28); }
-  .nav-links {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .nav-links::-webkit-scrollbar { display: none; }
-  .nav-links a {
-    font-size: 13px;
-    color: var(--text-sub);
-    padding: 6px 12px;
-    border-radius: 999px;
-    white-space: nowrap;
-    transition: all 0.2s;
-  }
-  .nav-links a:hover, .nav-links a.active {
-    color: var(--gold-bright);
-    background: rgba(218, 179, 108, 0.12);
-  }
-  .safe-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.14);
-    color: var(--text);
-    padding: 6px 13px;
-    border-radius: 999px;
-    font-size: 12.5px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.2s;
-  }
-  .safe-toggle:hover { border-color: var(--gold); color: var(--gold-bright); }
 
   /* Layout */
   .container {
@@ -891,7 +750,6 @@
     .podium-grid, .actor-podium, .grid-2, .reviews-grid { grid-template-columns: minmax(0, 1fr); }
     .crowns-grid, .classic-grid, .newcomer-grid, .lists-grid, .movie-gallery, .months-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .comm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .nav-links { display: none; }
   }
   @media (max-width: 520px) {
     .container { padding: 0 14px; }
@@ -903,48 +761,28 @@
     .maker-stats { gap: 10px; }
     .maker-row { flex-wrap: wrap; }
     .comm-kpi { flex-direction: column; align-items: flex-start; gap: 4px; }
-    .topbar-inner { padding: 0 12px; gap: 8px; height: 56px; }
-    .brand-logo .javdb-logo-svg { height: 21px; }
-    .brand-sep { height: 14px; }
-    .brand-group { gap: 8px; }
-    .brand-title { display: none; }
-    .home-link, .safe-toggle { padding: 5px 10px; font-size: 11.5px; }
   }
 </style>
 </head>
 <body>
-
-<header class="topbar">
-  <div class="topbar-inner">
-    <div class="brand-group">
-      <a class="brand-logo" href="index.html" title="返回 JavDB 主站"><svg class="javdb-logo-svg" aria-label="JavDB" role="img" viewBox="0 0 326 111" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect x="166" y="11" width="160" height="93" fill="#2F80ED"/>
-<path d="M196.781 27.0078H213.41C217.736 27.0078 221.445 27.4089 224.539 28.2109C227.633 29.013 230.44 30.5169 232.961 32.7227C239.521 38.3372 242.801 46.8737 242.801 58.332C242.801 62.1133 242.471 65.5651 241.812 68.6875C241.154 71.8099 240.137 74.6315 238.762 77.1523C237.387 79.6445 235.625 81.8789 233.477 83.8555C231.786 85.3737 229.939 86.5911 227.934 87.5078C225.928 88.4245 223.766 89.069 221.445 89.4414C219.154 89.8138 216.561 90 213.668 90H197.039C194.719 90 192.971 89.6562 191.797 88.9688C190.622 88.2526 189.849 87.2643 189.477 86.0039C189.133 84.7148 188.961 83.0534 188.961 81.0195V34.8281C188.961 32.0781 189.577 30.0872 190.809 28.8555C192.04 27.6237 194.031 27.0078 196.781 27.0078ZM201.723 37.1055V79.8594H211.391C213.51 79.8594 215.172 79.8021 216.375 79.6875C217.578 79.5729 218.824 79.2865 220.113 78.8281C221.402 78.3698 222.52 77.7253 223.465 76.8945C227.733 73.2852 229.867 67.069 229.867 58.2461C229.867 52.0299 228.922 47.375 227.031 44.2812C225.169 41.1875 222.863 39.2253 220.113 38.3945C217.363 37.5352 214.04 37.1055 210.145 37.1055H201.723ZM280.914 90H261.664C258.885 90 256.895 89.3841 255.691 88.1523C254.517 86.8919 253.93 84.901 253.93 82.1797V34.8281C253.93 32.0495 254.531 30.0586 255.734 28.8555C256.966 27.6237 258.943 27.0078 261.664 27.0078H282.074C285.082 27.0078 287.689 27.194 289.895 27.5664C292.1 27.9388 294.077 28.6549 295.824 29.7148C297.314 30.6029 298.632 31.7344 299.777 33.1094C300.923 34.4557 301.797 35.9596 302.398 37.6211C303 39.2539 303.301 40.987 303.301 42.8203C303.301 49.1224 300.15 53.7344 293.848 56.6562C302.126 59.2917 306.266 64.4193 306.266 72.0391C306.266 75.5625 305.363 78.7422 303.559 81.5781C301.754 84.3854 299.319 86.4622 296.254 87.8086C294.335 88.6107 292.129 89.1836 289.637 89.5273C287.145 89.8424 284.237 90 280.914 90ZM279.969 62.0273H266.691V80.418H280.398C289.021 80.418 293.332 77.3099 293.332 71.0938C293.332 67.9141 292.215 65.6081 289.98 64.1758C287.746 62.7435 284.409 62.0273 279.969 62.0273ZM266.691 36.5898V52.875H278.379C281.559 52.875 284.008 52.5742 285.727 51.9727C287.474 51.3711 288.806 50.2253 289.723 48.5352C290.439 47.332 290.797 45.9857 290.797 44.4961C290.797 41.3164 289.665 39.2109 287.402 38.1797C285.139 37.1198 281.688 36.5898 277.047 36.5898H266.691Z" fill="white"/>
-<path d="M47.4375 29.5469V65.5469C47.4375 68.6719 47.2969 71.3281 47.0156 73.5156C46.7656 75.7031 46.1719 77.9219 45.2344 80.1719C43.6719 83.9531 41.0938 86.9062 37.5 89.0312C33.9062 91.125 29.5312 92.1719 24.375 92.1719C19.7188 92.1719 15.8281 91.4375 12.7031 89.9688C9.60938 88.5 7.10938 86.125 5.20312 82.8438C4.20312 81.0938 3.39062 79.0781 2.76562 76.7969C2.14062 74.5156 1.82812 72.3438 1.82812 70.2812C1.82812 68.0938 2.4375 66.4219 3.65625 65.2656C4.875 64.1094 6.4375 63.5312 8.34375 63.5312C10.1875 63.5312 11.5781 64.0625 12.5156 65.125C13.4531 66.1875 14.1719 67.8438 14.6719 70.0938C15.2031 72.5 15.7344 74.4219 16.2656 75.8594C16.7969 77.2969 17.6875 78.5312 18.9375 79.5625C20.1875 80.5938 21.9688 81.1094 24.2812 81.1094C30.4375 81.1094 33.5156 76.5938 33.5156 67.5625V29.5469C33.5156 26.7344 34.125 24.625 35.3438 23.2188C36.5938 21.8125 38.2812 21.1094 40.4062 21.1094C42.5625 21.1094 44.2656 21.8125 45.5156 23.2188C46.7969 24.625 47.4375 26.7344 47.4375 29.5469ZM93.9844 84.9531C90.8906 87.3594 87.8906 89.1719 84.9844 90.3906C82.1094 91.5781 78.875 92.1719 75.2812 92.1719C72 92.1719 69.1094 91.5312 66.6094 90.25C64.1406 88.9375 62.2344 87.1719 60.8906 84.9531C59.5469 82.7344 58.875 80.3281 58.875 77.7344C58.875 74.2344 59.9844 71.25 62.2031 68.7812C64.4219 66.3125 67.4688 64.6562 71.3438 63.8125C72.1562 63.625 74.1719 63.2031 77.3906 62.5469C80.6094 61.8906 83.3594 61.2969 85.6406 60.7656C87.9531 60.2031 90.4531 59.5312 93.1406 58.75C92.9844 55.375 92.2969 52.9062 91.0781 51.3438C89.8906 49.75 87.4062 48.9531 83.625 48.9531C80.375 48.9531 77.9219 49.4062 76.2656 50.3125C74.6406 51.2188 73.2344 52.5781 72.0469 54.3906C70.8906 56.2031 70.0625 57.4062 69.5625 58C69.0938 58.5625 68.0625 58.8438 66.4688 58.8438C65.0312 58.8438 63.7812 58.3906 62.7188 57.4844C61.6875 56.5469 61.1719 55.3594 61.1719 53.9219C61.1719 51.6719 61.9688 49.4844 63.5625 47.3594C65.1562 45.2344 67.6406 43.4844 71.0156 42.1094C74.3906 40.7344 78.5938 40.0469 83.625 40.0469C89.25 40.0469 93.6719 40.7188 96.8906 42.0625C100.109 43.375 102.375 45.4688 103.688 48.3438C105.031 51.2188 105.703 55.0312 105.703 59.7812C105.703 62.7812 105.688 65.3281 105.656 67.4219C105.656 69.5156 105.641 71.8438 105.609 74.4062C105.609 76.8125 106 79.3281 106.781 81.9531C107.594 84.5469 108 86.2188 108 86.9688C108 88.2812 107.375 89.4844 106.125 90.5781C104.906 91.6406 103.516 92.1719 101.953 92.1719C100.641 92.1719 99.3438 91.5625 98.0625 90.3438C96.7812 89.0938 95.4219 87.2969 93.9844 84.9531ZM93.1406 66.4375C91.2656 67.125 88.5312 67.8594 84.9375 68.6406C81.375 69.3906 78.9062 69.9531 77.5312 70.3281C76.1562 70.6719 74.8438 71.375 73.5938 72.4375C72.3438 73.4688 71.7188 74.9219 71.7188 76.7969C71.7188 78.7344 72.4531 80.3906 73.9219 81.7656C75.3906 83.1094 77.3125 83.7812 79.6875 83.7812C82.2188 83.7812 84.5469 83.2344 86.6719 82.1406C88.8281 81.0156 90.4062 79.5781 91.4062 77.8281C92.5625 75.8906 93.1406 72.7031 93.1406 68.2656V66.4375ZM125.344 48.1094L135.703 77.1719L146.859 46.8438C147.734 44.4062 148.594 42.6875 149.438 41.6875C150.281 40.6562 151.562 40.1406 153.281 40.1406C154.906 40.1406 156.281 40.6875 157.406 41.7812C158.562 42.875 159.141 44.1406 159.141 45.5781C159.141 46.1406 159.031 46.7969 158.812 47.5469C158.625 48.2969 158.391 49 158.109 49.6562C157.859 50.3125 157.562 51.0625 157.219 51.9062L144.938 82.375C144.594 83.25 144.141 84.3594 143.578 85.7031C143.047 87.0469 142.438 88.2031 141.75 89.1719C141.094 90.1094 140.266 90.8438 139.266 91.375C138.297 91.9062 137.109 92.1719 135.703 92.1719C133.891 92.1719 132.438 91.7656 131.344 90.9531C130.281 90.1094 129.484 89.2031 128.953 88.2344C128.453 87.2344 127.594 85.2812 126.375 82.375L114.188 52.2344C113.906 51.4844 113.609 50.7344 113.297 49.9844C113.016 49.2344 112.766 48.4688 112.547 47.6875C112.359 46.9062 112.266 46.2344 112.266 45.6719C112.266 44.7969 112.531 43.9375 113.062 43.0938C113.594 42.2188 114.328 41.5156 115.266 40.9844C116.203 40.4219 117.219 40.1406 118.312 40.1406C120.438 40.1406 121.891 40.75 122.672 41.9688C123.484 43.1875 124.375 45.2344 125.344 48.1094Z" fill="white"/>
-</svg></a>
-      <span class="brand-sep" aria-hidden="true"></span>
-      <a class="brand" href="#overview">
-        <span class="brand-year">2026</span>
-        <span class="brand-title">年度影迷大赏</span>
-      </a>
-    </div>
-    <nav class="nav-links" id="navLinks">
-      <a href="#overview" class="active">总览</a>
-      <a href="#movies">神作殿堂</a>
-      <a href="#actors">女神新星</a>
-      <a href="#timeline">时间轴与风向</a>
-      <a href="#makers">厂牌系列</a>
-      <a href="#community">影迷共鸣</a>
-    </nav>
-    <div class="topbar-actions">
-      <a class="home-link" href="index.html" title="返回 JavDB 主站">← 返回主站</a>
-      <button type="button" class="safe-toggle" id="safeToggle" onclick="toggleSafeMode()">
-        <span id="safeIcon">👁</span>
-        <span id="safeText">安全模式</span>
-      </button>
-    </div>
+<!-- ===== 通用站点导航（构建注入，勿手改；改模板 _script/build/templates/reports_sitenav.*） ===== -->
+<nav class="sitenav" id="siteNav">
+  <span class="sbrand">Jav<b>DB</b></span>
+  <div class="slinks" id="topnav">
+    <a href="index.html?view=collection">收藏</a>
+    <a href="index.html?view=mylist">片单</a>
+    <a href="index.html?view=top250">TOP250</a>
+    <a href="reports2026.html" class="on" aria-current="page">年度大赏</a>
   </div>
-</header>
+  <div class="tabs imgmode" id="g-imgmode" title="切换图片来源：本地资源 / 原始图源">
+    <button class="btn on" data-mode="local">本地图</button>
+    <button class="btn" data-mode="remote">原始图</button>
+  </div>
+  <button class="resetbtn" id="g-reset" title="清空本地保存的视图选中态与图片来源设置，恢复默认并刷新" aria-label="重置"><span class="ri">&#8634;</span><span class="rt">重置</span></button>
+</nav>
+<!-- ===== /通用站点导航 ===== -->
+
+
 
 <main class="container">
   <!-- HERO / OVERVIEW -->
@@ -3080,10 +2918,6 @@
   </div>
 </footer>
 
-<div class="safe-banner">
-  <span>安全模式已开启：全页封面与头像已模糊</span>
-  <button type="button" class="filter-pill" style="padding:3px 10px;" onclick="toggleSafeMode()">恢复显示</button>
-</div>
 <div id="tooltip"></div>
 
 <script>
@@ -3128,20 +2962,6 @@ function avatarFallback(img) {
   img.src = AVATAR_SVG;
 }
 
-// Safe mode persistence
-function applySafeMode(on) {
-  document.body.classList.toggle("safe-mode", on);
-  document.getElementById("safeText").textContent = on ? "已模糊" : "安全模式";
-  document.getElementById("safeIcon").textContent = on ? "🙈" : "👁";
-}
-function toggleSafeMode() {
-  const on = !document.body.classList.contains("safe-mode");
-  applySafeMode(on);
-  try { localStorage.setItem("annual2026_safe_mode", on ? "1" : "0"); } catch (e) {}
-}
-try {
-  if (localStorage.getItem("annual2026_safe_mode") === "1") applySafeMode(true);
-} catch (e) {}
 
 // Movie tabs & filters
 let activeType = "all";
@@ -3267,6 +3087,67 @@ if ("IntersectionObserver" in window) {
 <script src="data/site/reports2026_page.js?v=20261229"></script>
 <script src="data/site/reports2026.js?v=20261229"></script>
 <style>
+/* =============================================================
+   通用站点导航（与 index.html 的 .sitenav 完全一致）
+   由 _script/build/reports_page.py 注入到 reports<年>.html 顶部，
+   替换年报原页自带的 .topbar（品牌/锚点导航/返回主站/安全模式）。
+   颜色写死，避免与年报页的 :root 变量（--bg/--gold/…）串味。
+   ============================================================= */
+.sitenav {
+  position: sticky; top: 0; z-index: 101;
+  height: 46px; display: flex; align-items: center; gap: 14px;
+  max-width: 1400px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
+  background: rgba(14, 15, 19, .96); border-bottom: 1px solid #2a2f3d;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  line-height: 1.5;
+}
+.sitenav .sbrand { font-weight: 700; letter-spacing: .5px; color: #e8eaf0; font-size: 15px; flex: none; }
+.sitenav .sbrand b { color: #e85d3d; }
+.sitenav .slinks { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+.sitenav a {
+  padding: 5px 12px; border-radius: 7px; font-size: 13px; color: #9aa2b4;
+  border: 1px solid transparent; transition: .15s; white-space: nowrap;
+  text-decoration: none;
+}
+.sitenav a:hover { color: #e8eaf0; background: #16181f; }
+.sitenav a.on { background: #e85d3d; color: #fff; border-color: #e85d3d; font-weight: 600; }
+.sitenav .imgmode { margin-left: auto; flex: none; display: flex; gap: 4px; }
+.sitenav .imgmode .btn {
+  padding: 4px 10px; font-size: 12px; border-radius: 6px;
+  background: #16181f; border: 1px solid #2a2f3d; color: #9aa2b4;
+  cursor: pointer; white-space: nowrap; font-family: inherit; transition: .15s;
+}
+.sitenav .imgmode .btn:hover { color: #e8eaf0; border-color: #6b7385; }
+.sitenav .imgmode .btn.on { background: #e85d3d; color: #fff; border-color: #e85d3d; font-weight: 600; }
+.sitenav .resetbtn {
+  margin-left: 6px; flex: none; padding: 4px 10px; font-size: 12px; border-radius: 6px;
+  background: transparent; border: 1px solid #2a2f3d; color: #6b7385;
+  cursor: pointer; transition: .15s; white-space: nowrap; font-family: inherit;
+}
+.sitenav .resetbtn:hover { color: #e85d3d; border-color: #e85d3d; background: #16181f; }
+@media(max-width:560px) {
+  .sitenav { padding: 0 12px; gap: 8px; }
+  .sitenav .sbrand { font-size: 13px; }
+  .sitenav .imgmode .btn { padding: 3px 7px; font-size: 11px; }
+  .sitenav .resetbtn { padding: 3px 7px; font-size: 11px; }
+}
+@media(max-width:640px) {
+  .sitenav { height: 44px; padding: 0 10px; gap: 8px; flex-wrap: nowrap; }
+  .sitenav .slinks {
+    flex-wrap: nowrap; overflow-x: auto; min-width: 0; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent);
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent);
+  }
+  .sitenav .slinks::-webkit-scrollbar { display: none; }
+  .sitenav a { padding: 4px 10px; font-size: 12.5px; }
+  .sitenav .imgmode { margin-left: 6px; }
+  .sitenav .imgmode .btn { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+  .sitenav .resetbtn { padding: 4px 8px; margin-left: 4px; }
+  .sitenav .resetbtn .rt { display: none; }
+}
+
 /* =============================================================
    内置弹窗层（影片 / 女优）—— 沿用年报原页的设计语言（暗底 + 金）
    由 _script/build/reports_page.py 内联进 reports<年>.html
@@ -3446,6 +3327,114 @@ body.rd-lock { overflow: hidden }
 </style>
 <div id="rdMask" role="dialog" aria-modal="true"><div id="rdStage"></div></div>
 <script>
+/* =====================================================================
+   通用站点导航（reports<年>.html 版）—— 与 index.html 的 .sitenav 同款
+   - 链接：收藏/片单/TOP250 → index.html?view=…；年度大赏 → 本页（高亮 on）
+   - 本地图/原始图：读写与 index.html 相同的 localStorage 键 javdb_img_mode，
+     按 JAVDB_RPT_PAGE 的 local ↔ 远程映射即时切换页面上的图片（含后续动态渲染）
+   - 重置：清空 javdb_prefs + javdb_img_mode 并刷新（同 index.html）
+   由 _script/build/reports_page.py 注入进 reports<年>.html，勿手改产物。
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  var PAGE = window.JAVDB_RPT_PAGE || {};
+  var MODE_KEY = 'javdb_img_mode';
+  var PREF_KEY = 'javdb_prefs';
+  var MODE = 'local';
+  try { MODE = localStorage.getItem(MODE_KEY) || 'local'; } catch (e) { }
+
+  /* ---- 本地路径 ↔ 远程地址（反向映射） ---- */
+  var L2R = {}, R2L = {};
+  function addPair(local, remotes) {
+    if (!local) return;
+    for (var i = 0; i < remotes.length; i++) {
+      var u = remotes[i];
+      if (!u || u.indexOf('http') !== 0) continue;
+      if (!L2R[local]) L2R[local] = u;
+      if (!R2L[u]) R2L[u] = local;
+    }
+  }
+  var bh = PAGE.byHash || {};
+  Object.keys(bh).forEach(function (h) {
+    var v = bh[h] || {};
+    addPair(v.local, [v.cover, v.thumb, v.alt]);
+  });
+  var ac = PAGE.actors || {};
+  Object.keys(ac).forEach(function (id) {
+    var v = ac[id] || {};
+    addPair(v.avatar_local, [v.avatar]);
+  });
+
+  /* 图片模式：把当前页面上所有 img 的 src 在本地/远程之间对调 */
+  var busy = false;
+  function mapSrc(src) {
+    if (!src) return '';
+    if (MODE === 'remote') return L2R[src] || '';
+    return R2L[src] || '';
+  }
+  function applyOne(img) {
+    var cur = img.getAttribute('src') || '';
+    var next = mapSrc(cur);
+    if (next && next !== cur) img.setAttribute('src', next);
+  }
+  function applyAll(root) {
+    if (busy) return;
+    busy = true;
+    try {
+      if (root && root.tagName === 'IMG') applyOne(root);
+      else (root || document).querySelectorAll('img').forEach(applyOne);
+    } finally { busy = false; }
+  }
+  window.__rdApplyImgMode = applyAll;
+
+  /* 动态节点（原页 JS 渲染的 gallery、弹窗、懒加载分桶）出现时同步 */
+  try {
+    new MutationObserver(function (muts) {
+      if (busy) return;
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
+        if (m.type === 'attributes') { if (m.target.tagName === 'IMG') applyAll(m.target); continue; }
+        for (var j = 0; j < m.addedNodes.length; j++) {
+          var n = m.addedNodes[j];
+          if (n.nodeType === 1) applyAll(n);
+        }
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+  } catch (e) { }
+
+  function syncBtns() {
+    document.querySelectorAll('.sitenav .imgmode .btn').forEach(function (x) {
+      x.classList.toggle('on', x.getAttribute('data-mode') === MODE);
+    });
+  }
+  function setMode(m) {
+    if (m !== 'local' && m !== 'remote') return;
+    MODE = m;
+    try { localStorage.setItem(MODE_KEY, m); } catch (e) { }
+    syncBtns();
+    applyAll(document);
+  }
+
+  var nav = document.getElementById('siteNav');
+  if (nav) {
+    var modeBox = document.getElementById('g-imgmode');
+    if (modeBox) modeBox.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.btn') : null;
+      if (b) setMode(b.getAttribute('data-mode'));
+    });
+    var reset = document.getElementById('g-reset');
+    if (reset) reset.addEventListener('click', function () {
+      if (!confirm('确定重置？将清空本地保存的视图选中态与图片来源设置，并刷新页面。')) return;
+      try { localStorage.removeItem(PREF_KEY); localStorage.removeItem(MODE_KEY); } catch (e) { }
+      location.reload();
+    });
+  }
+
+  syncBtns();
+  if (MODE === 'remote') applyAll(document);
+})();
+
 /* =====================================================================
    年度大赏 · 内置弹窗层（影片 / 女优）
    ---------------------------------------------------------------------

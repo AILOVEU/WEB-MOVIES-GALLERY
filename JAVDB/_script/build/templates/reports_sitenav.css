@@ -1,0 +1,60 @@
+/* =============================================================
+   通用站点导航（与 index.html 的 .sitenav 完全一致）
+   由 _script/build/reports_page.py 注入到 reports<年>.html 顶部，
+   替换年报原页自带的 .topbar（品牌/锚点导航/返回主站/安全模式）。
+   颜色写死，避免与年报页的 :root 变量（--bg/--gold/…）串味。
+   ============================================================= */
+.sitenav {
+  position: sticky; top: 0; z-index: 101;
+  height: 46px; display: flex; align-items: center; gap: 14px;
+  max-width: 1400px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
+  background: rgba(14, 15, 19, .96); border-bottom: 1px solid #2a2f3d;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  line-height: 1.5;
+}
+.sitenav .sbrand { font-weight: 700; letter-spacing: .5px; color: #e8eaf0; font-size: 15px; flex: none; }
+.sitenav .sbrand b { color: #e85d3d; }
+.sitenav .slinks { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+.sitenav a {
+  padding: 5px 12px; border-radius: 7px; font-size: 13px; color: #9aa2b4;
+  border: 1px solid transparent; transition: .15s; white-space: nowrap;
+  text-decoration: none;
+}
+.sitenav a:hover { color: #e8eaf0; background: #16181f; }
+.sitenav a.on { background: #e85d3d; color: #fff; border-color: #e85d3d; font-weight: 600; }
+.sitenav .imgmode { margin-left: auto; flex: none; display: flex; gap: 4px; }
+.sitenav .imgmode .btn {
+  padding: 4px 10px; font-size: 12px; border-radius: 6px;
+  background: #16181f; border: 1px solid #2a2f3d; color: #9aa2b4;
+  cursor: pointer; white-space: nowrap; font-family: inherit; transition: .15s;
+}
+.sitenav .imgmode .btn:hover { color: #e8eaf0; border-color: #6b7385; }
+.sitenav .imgmode .btn.on { background: #e85d3d; color: #fff; border-color: #e85d3d; font-weight: 600; }
+.sitenav .resetbtn {
+  margin-left: 6px; flex: none; padding: 4px 10px; font-size: 12px; border-radius: 6px;
+  background: transparent; border: 1px solid #2a2f3d; color: #6b7385;
+  cursor: pointer; transition: .15s; white-space: nowrap; font-family: inherit;
+}
+.sitenav .resetbtn:hover { color: #e85d3d; border-color: #e85d3d; background: #16181f; }
+@media(max-width:560px) {
+  .sitenav { padding: 0 12px; gap: 8px; }
+  .sitenav .sbrand { font-size: 13px; }
+  .sitenav .imgmode .btn { padding: 3px 7px; font-size: 11px; }
+  .sitenav .resetbtn { padding: 3px 7px; font-size: 11px; }
+}
+@media(max-width:640px) {
+  .sitenav { height: 44px; padding: 0 10px; gap: 8px; flex-wrap: nowrap; }
+  .sitenav .slinks {
+    flex-wrap: nowrap; overflow-x: auto; min-width: 0; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent);
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent);
+  }
+  .sitenav .slinks::-webkit-scrollbar { display: none; }
+  .sitenav a { padding: 4px 10px; font-size: 12.5px; }
+  .sitenav .imgmode { margin-left: 6px; }
+  .sitenav .imgmode .btn { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+  .sitenav .resetbtn { padding: 4px 8px; margin-left: 4px; }
+  .sitenav .resetbtn .rt { display: none; }
+}

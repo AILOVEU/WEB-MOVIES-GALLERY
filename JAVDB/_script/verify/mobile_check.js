@@ -140,13 +140,16 @@ const AUDIT = `(function(){
   await open('reports2026.html');
   const rp = JSON.parse(await ev(`(function(){
     var vw=window.innerWidth,o={vw:vw,scrollW:document.documentElement.scrollWidth,wide:[],navH:0,navTop:0};
-    var tb=document.querySelector('.topbar'); if(tb){var r=tb.getBoundingClientRect();o.navH=Math.round(r.height);o.navTop=Math.round(r.top);}
+    var tb=document.querySelector('.sitenav'); if(tb){var r=tb.getBoundingClientRect();o.navH=Math.round(r.height);o.navTop=Math.round(r.top);
+      o.navLinks=[];[].slice.call(tb.querySelectorAll('#topnav a')).forEach(function(a){if(a.getBoundingClientRect().top < r.top-1)o.navLinks.push(a.textContent);});}
+    o.oldTop=!!document.querySelector('.topbar'); o.safe=!!document.querySelector('#safeToggle,.safe-banner')||typeof window.toggleSafeMode==='function';
     [].slice.call(document.querySelectorAll('.crowns-grid,.kpi-grid,.classic-grid,.newcomer-grid,.actor-podium,.movie-gallery,.months-grid,.lists-grid,.reviews-grid')).forEach(function(g){
       var cs=getComputedStyle(g); o.wide.push(g.className.split(' ')[0]+':'+cs.gridTemplateColumns.split(' ').length+'列');
     });
     return JSON.stringify(o);
   })()`));
   ok('年报页：无横向溢出', rp.scrollW <= rp.vw + 1, 'scrollW ' + rp.scrollW + ' / vw ' + rp.vw);
+  ok('年报页：使用通用 .sitenav（无原 topbar / 无安全模式）', !rp.oldTop && !rp.safe && rp.navH > 0 && (!rp.navLinks || rp.navLinks.length === 0), 'nav h=' + rp.navH + (rp.oldTop ? ' 仍有 .topbar' : '') + (rp.safe ? ' 仍有安全模式' : ''));
   const expectCols = W <= 640 ? /crowns-grid:2列/ : /crowns-grid:5列/;
   ok('年报页：网格列数符合视口档位', expectCols.test(rp.wide.join(',')), rp.wide.slice(0, 6).join(' '));
   await shot('mob_07_reports_top.jpg');
@@ -161,8 +164,8 @@ const AUDIT = `(function(){
   for (let i = 0; i < 60 && !(await ev("!!document.querySelector('#rdStage .rd-actor-name')")); i++) await sleep(500);
   await shot('mob_09_reports_actor.jpg');
   await ev("document.querySelector('#rdStage .rd-x').click()"); await sleep(300);
-  await ev("document.querySelector('.home-link').click()"); await sleep(1500);
-  ok('年报页：返回主站能回 index', String(await ev('location.pathname')).indexOf('index.html') > 0, await ev("location.pathname.split('/').pop()"));
+  await ev("document.querySelector('#topnav a[href*=collection]').click()"); await sleep(1800);
+  ok('年报页：通用导航「收藏」能进 index 对应视图', String(await ev('location.pathname')).indexOf('index.html') > 0 && !(await ev("document.getElementById('view-collection').classList.contains('hidden')")), await ev("location.search") + ' view-collection 可见');
 
   console.log('\n===== 手机端体检 ' + W + 'x' + H + ' =====');
   let bad = 0;
