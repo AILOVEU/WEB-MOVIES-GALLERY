@@ -261,6 +261,95 @@ h1 small{color:var(--fg2);font-weight:400;font-size:12px;margin-left:8px}
 .poster .vbdg i.talk{background:rgba(90,162,232,.92);color:#08131f}
 .poster .vbdg i.tr{background:rgba(232,93,61,.9);color:#fff}
 .mt .code{color:var(--fg2)} .mt .vt{color:var(--fg3)}
+
+/* ===================================================================
+   手机端布局（2026-12-29 优化）
+   现场坑：.sitenav 写死 height:46px，而 .slinks 是 flex-wrap:wrap
+   → 窄屏四个链接折成两行、溢出这个定高盒子，而 header{top:46px} 正好贴在 46px 处，
+     于是「收藏 / 片单」那一行被压在视图头部底下重叠（用户截图就是这个）。
+   解法：导航行禁止折行，链接区改成横向轻扫；header 的 top 跟着导航高度走；
+        各视图头部按「一行一件事」重排，长条控件一律横滑不撑高。
+   =================================================================== */
+@media(max-width:640px){
+  /* ---- 顶部站点导航：单行 + 横滑 ---- */
+  .sitenav{height:44px;padding:0 10px;gap:8px;flex-wrap:nowrap}
+  .sitenav .slinks{flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent);
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent)}
+  .sitenav .slinks::-webkit-scrollbar{display:none}
+  .sitenav a{padding:4px 10px;font-size:12.5px}
+  .sitenav .imgmode{margin-left:6px}
+  .sitenav .imgmode .btn{padding:4px 8px;font-size:11px;border-radius:6px}
+  .sitenav .resetbtn{padding:4px 8px;margin-left:4px}
+  .sitenav .resetbtn .rt{display:none}          /* 窄屏只留 ↺ 图标 */
+  header{top:44px}
+
+  /* ---- 视图头部：一行一件事 ---- */
+  .hwrap{padding:10px 12px;gap:8px}
+  .toprow{gap:8px}
+  .brand{gap:7px}
+  .brand h1{font-size:16px}
+  .brand .sub{display:none}
+  .brand .n{font-size:11px;padding:2px 7px}
+  .tabs .btn,.btn{padding:7px 11px;font-size:12.5px}
+  .searchbox{flex:1 1 100%;min-width:0}
+  .searchbox input{padding:8px 30px;font-size:13px}
+
+  /* TOP250：标题独占一行 → 榜单切换横滑 → 搜索+只看LTX → 变体/快照横滑 */
+  #view-top250 h1{width:100%;font-size:18px;white-space:normal;line-height:1.25}
+  #t-catsel{flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  #t-catsel::-webkit-scrollbar{display:none}
+  #t-pagebtn{flex:none;padding:7px 10px;font-size:12px}
+  #t-q{flex:1 1 auto;min-width:0;padding:8px 12px;font-size:13px}
+  #t-ltxbtn{flex:none}
+  .vrow{width:100%;flex-wrap:nowrap;overflow-x:auto;gap:8px;scrollbar-width:none;padding-bottom:2px}
+  .vrow::-webkit-scrollbar{display:none}
+  .vlab{flex:none}
+  .vsel{max-width:none;flex:1 1 auto;min-width:0;font-size:12px}
+  #t-vsel{flex:none;display:flex;gap:6px}
+
+  /* ---- 状态条：计数一行、排序横滑，不再挤成三行 ---- */
+  .statusbar{padding:6px 12px;gap:7px;flex-direction:column;align-items:stretch;font-size:11.5px}
+  .statusbar .left,.sortwrap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%;gap:6px}
+  .statusbar .left::-webkit-scrollbar,.sortwrap::-webkit-scrollbar{display:none}
+  .sortwrap span{flex:none}
+  .sortwrap .btn,.statusbar .btn{flex:none;padding:6px 11px}
+  .crumb{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .crumb::-webkit-scrollbar{display:none}
+
+  /* ---- 片单筛选 ---- */
+  .filters{padding:0 12px 10px}
+  .frow{gap:7px;padding:6px 0}
+  .flab{width:44px;font-size:11.5px;padding-top:5px}
+  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;padding:4px 9px;font-size:11.5px}
+
+  /* ---- 主体 / 网格 / 页脚 ---- */
+  main{padding:14px 12px 44px}
+  .grid,.igrid{gap:14px 10px}
+  .info{padding:8px 9px 10px}
+  .tt{font-size:12.5px;min-height:34px}
+  .mt{gap:6px;margin-top:5px}
+  .pager{padding:18px 0 4px}
+  .pgbtn{padding:6px 10px;font-size:12px}
+  footer{padding:16px 12px 26px;font-size:11.5px}
+
+  /* ---- 详情弹层：贴边、不遮内容 ---- */
+  .mask{padding:8px;align-items:flex-start}
+  .modal{max-height:94vh;border-radius:12px}
+  .mfoot{padding:0 14px 16px;flex-wrap:wrap}
+  .mfoot a{flex:1 1 45%;padding:10px;font-size:13px}
+  #backtop{right:12px;bottom:14px;width:38px;height:38px;font-size:16px}
+}
+@media(max-width:400px){
+  /* 小屏手机：2 列刚好，卡片内边距再收一点 */
+  .grid,.igrid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px 8px}
+  .sitenav .sbrand{font-size:12.5px}
+  .sitenav a{padding:4px 8px;font-size:12px}
+  .mtitle{font-size:15px}
+  .poster .bdg,.poster .mtag{font-size:9.5px;padding:2px 5px}
+}
 </style>
 </head>
 <body>
@@ -277,7 +366,7 @@ h1 small{color:var(--fg2);font-weight:400;font-size:12px;margin-left:8px}
     <button class="btn on" data-mode="local">本地图</button>
     <button class="btn" data-mode="remote">原始图</button>
   </div>
-  <button class="resetbtn" id="g-reset" title="清空本地保存的视图选中态与图片来源设置，恢复默认并刷新" aria-label="重置">&#8634; 重置</button>
+  <button class="resetbtn" id="g-reset" title="清空本地保存的视图选中态与图片来源设置，恢复默认并刷新" aria-label="重置"><span class="ri">&#8634;</span><span class="rt">重置</span></button>
 </nav>
 
 <!-- ============ 收藏 ============ -->
