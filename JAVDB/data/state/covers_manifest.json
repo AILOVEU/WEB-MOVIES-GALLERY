@@ -3505,6 +3505,18 @@
       "size": 105571,
       "valid": true
     },
+    "021526-001": {
+      "code": "021526-001",
+      "file": "021526-001.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 113187,
+      "valid": true
+    },
     "021606_01": {
       "code": "021606_01",
       "file": "021606_01.jpg",
@@ -9312,6 +9324,18 @@
       "present": true,
       "size": 303,
       "valid": false
+    },
+    "043026_100": {
+      "code": "043026_100",
+      "file": "043026_100.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 91972,
+      "valid": true
     },
     "050106_01": {
       "code": "050106_01",
@@ -16177,6 +16201,18 @@
       "size": 66007,
       "valid": true
     },
+    "072226-001": {
+      "code": "072226-001",
+      "file": "072226-001.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:04",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 9485,
+      "valid": true
+    },
     "072307_01": {
       "code": "072307_01",
       "file": "072307_01.jpg",
@@ -16945,6 +16981,18 @@
       "size": 103298,
       "valid": true
     },
+    "080126-001": {
+      "code": "080126-001",
+      "file": "080126-001.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 107319,
+      "valid": true
+    },
     "080211_01": {
       "code": "080211_01",
       "file": "080211_01.jpg",
@@ -17483,6 +17531,18 @@
       "origin": "disk",
       "present": true,
       "size": 113713,
+      "valid": true
+    },
+    "080826-001": {
+      "code": "080826-001",
+      "file": "080826-001.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:04",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 14855,
       "valid": true
     },
     "080908-827": {
@@ -21073,6 +21133,18 @@
       "size": 95820,
       "valid": true
     },
+    "092026-001": {
+      "code": "092026-001",
+      "file": "092026-001.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 120238,
+      "valid": true
+    },
     "092110_01": {
       "code": "092110_01",
       "file": "092110_01.jpg",
@@ -24241,6 +24313,18 @@
       "size": 165169,
       "valid": true
     },
+    "102426-001": {
+      "code": "102426-001",
+      "file": "102426-001.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 109941,
+      "valid": true
+    },
     "102507_01": {
       "code": "102507_01",
       "file": "102507_01.jpg",
@@ -24779,6 +24863,18 @@
       "origin": "disk",
       "present": true,
       "size": 182601,
+      "valid": true
+    },
+    "103126-001": {
+      "code": "103126-001",
+      "file": "103126-001.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:04",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 14025,
       "valid": true
     },
     "110112_01": {
@@ -40799,6 +40895,18 @@
       "origin": "disk",
       "present": true,
       "size": 153346,
+      "valid": true
+    },
+    "ADN-796": {
+      "code": "ADN-796",
+      "file": "ADN-796.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 165581,
       "valid": true
     },
     "ADN-798": {
@@ -137005,6 +137113,18 @@
       "size": 197697,
       "valid": true
     },
+    "DASS-832": {
+      "code": "DASS-832",
+      "file": "DASS-832.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 193591,
+      "valid": true
+    },
     "DASS-834": {
       "code": "DASS-834",
       "file": "DASS-834.jpg",
@@ -190945,6 +191065,18 @@
       "size": 176034,
       "valid": true
     },
+    "FC2-4819241": {
+      "code": "FC2-4819241",
+      "file": "FC2-4819241.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:04",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 10102,
+      "valid": true
+    },
     "FC2-4821506": {
       "code": "FC2-4821506",
       "file": "FC2-4821506.jpg",
@@ -191113,6 +191245,18 @@
       "size": 9016,
       "valid": true
     },
+    "FC2-4894253": {
+      "code": "FC2-4894253",
+      "file": "FC2-4894253.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:04",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 6536,
+      "valid": true
+    },
     "FC2-4901244": {
       "code": "FC2-4901244",
       "file": "FC2-4901244.jpg",
@@ -191195,6 +191339,18 @@
       "origin": "disk",
       "present": true,
       "size": 12789,
+      "valid": true
+    },
+    "FC2-4966160": {
+      "code": "FC2-4966160",
+      "file": "FC2-4966160.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:04",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 135033,
       "valid": true
     },
     "FC2-4968537": {
@@ -191423,6 +191579,18 @@
       "origin": "scan",
       "present": true,
       "size": 181408,
+      "valid": true
+    },
+    "FC2-4985073": {
+      "code": "FC2-4985073",
+      "file": "FC2-4985073.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 298191,
       "valid": true
     },
     "FC2-4985327": {
@@ -191795,6 +191963,54 @@
       "origin": "scan",
       "present": true,
       "size": 13277,
+      "valid": true
+    },
+    "FC2-5003320": {
+      "code": "FC2-5003320",
+      "file": "FC2-5003320.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 10339,
+      "valid": true
+    },
+    "FC2-5007485": {
+      "code": "FC2-5007485",
+      "file": "FC2-5007485.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 13431,
+      "valid": true
+    },
+    "FC2-5010565": {
+      "code": "FC2-5010565",
+      "file": "FC2-5010565.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:04",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 9690,
+      "valid": true
+    },
+    "FC2-5018934": {
+      "code": "FC2-5018934",
+      "file": "FC2-5018934.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:06",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 11082,
       "valid": true
     },
     "FC2-559226": {
@@ -196715,6 +196931,18 @@
       "origin": "disk",
       "present": true,
       "size": 151429,
+      "valid": true
+    },
+    "FMDL-013": {
+      "code": "FMDL-013",
+      "file": "FMDL-013.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:04",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 127569,
       "valid": true
     },
     "FMR-026": {
@@ -211501,6 +211729,18 @@
       "size": 175531,
       "valid": true
     },
+    "GOJU-306": {
+      "code": "GOJU-306",
+      "file": "GOJU-306.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:04",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 150289,
+      "valid": true
+    },
     "GOKU-037": {
       "code": "GOKU-037",
       "file": "GOKU-037.jpg",
@@ -225985,6 +226225,18 @@
       "size": 72979,
       "valid": true
     },
+    "HEYZO-3756": {
+      "code": "HEYZO-3756",
+      "file": "HEYZO-3756.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 75802,
+      "valid": true
+    },
     "HEYZO-3777": {
       "code": "HEYZO-3777",
       "file": "HEYZO-3777.jpg",
@@ -225995,6 +226247,66 @@
       "origin": "disk",
       "present": true,
       "size": 91085,
+      "valid": true
+    },
+    "HEYZO-3827": {
+      "code": "HEYZO-3827",
+      "file": "HEYZO-3827.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:04",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 44319,
+      "valid": true
+    },
+    "HEYZO-3835": {
+      "code": "HEYZO-3835",
+      "file": "HEYZO-3835.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 90992,
+      "valid": true
+    },
+    "HEYZO-3839": {
+      "code": "HEYZO-3839",
+      "file": "HEYZO-3839.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 50101,
+      "valid": true
+    },
+    "HEYZO-3855": {
+      "code": "HEYZO-3855",
+      "file": "HEYZO-3855.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 93012,
+      "valid": true
+    },
+    "HEYZO-3879": {
+      "code": "HEYZO-3879",
+      "file": "HEYZO-3879.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 67447,
       "valid": true
     },
     "HEYZO-3929": {
@@ -278615,6 +278927,18 @@
       "origin": "disk",
       "present": true,
       "size": 150415,
+      "valid": true
+    },
+    "IPZZ-916": {
+      "code": "IPZZ-916",
+      "file": "IPZZ-916.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 149993,
       "valid": true
     },
     "IPZZ-918": {
@@ -341353,6 +341677,18 @@
       "size": 174754,
       "valid": true
     },
+    "MD0250-1": {
+      "code": "MD0250-1",
+      "file": "MD0250-1.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:04",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 84133,
+      "valid": true
+    },
     "MDAR-002": {
       "code": "MDAR-002",
       "file": "MDAR-002.jpg",
@@ -347087,6 +347423,18 @@
       "origin": "disk",
       "present": true,
       "size": 152244,
+      "valid": true
+    },
+    "MDCN0001": {
+      "code": "MDCN0001",
+      "file": "MDCN0001.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:04",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 18558,
       "valid": true
     },
     "MDED-002": {
@@ -371411,6 +371759,30 @@
       "origin": "disk",
       "present": true,
       "size": 156377,
+      "valid": true
+    },
+    "MIKR-082": {
+      "code": "MIKR-082",
+      "file": "MIKR-082.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 167208,
+      "valid": true
+    },
+    "MIKR-089": {
+      "code": "MIKR-089",
+      "file": "MIKR-089.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 179438,
       "valid": true
     },
     "MILD-0775": {
@@ -553237,6 +553609,18 @@
       "size": 124047,
       "valid": true
     },
+    "SNOS-336": {
+      "code": "SNOS-336",
+      "file": "SNOS-336.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:04",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 11572,
+      "valid": true
+    },
     "SNOS-338": {
       "code": "SNOS-338",
       "file": "SNOS-338.jpg",
@@ -553645,6 +554029,18 @@
       "size": 136460,
       "valid": true
     },
+    "SNOS-461": {
+      "code": "SNOS-461",
+      "file": "SNOS-461.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:04",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 11950,
+      "valid": true
+    },
     "SNOS-469": {
       "code": "SNOS-469",
       "file": "SNOS-469.jpg",
@@ -553739,6 +554135,18 @@
       "origin": "disk",
       "present": true,
       "size": 112993,
+      "valid": true
+    },
+    "SNOS-535": {
+      "code": "SNOS-535",
+      "file": "SNOS-535.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 11021,
       "valid": true
     },
     "SNTJ-016": {
@@ -613069,6 +613477,30 @@
       "size": 97827,
       "valid": true
     },
+    "TUSHY.2026.05.17": {
+      "code": "TUSHY.2026.05.17",
+      "file": "TUSHY.2026.05.17.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 69872,
+      "valid": true
+    },
+    "TUSHY.2026.05.24": {
+      "code": "TUSHY.2026.05.24",
+      "file": "TUSHY.2026.05.24.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:04",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 26819,
+      "valid": true
+    },
     "TUSHY.2026.10.04": {
       "code": "TUSHY.2026.10.04",
       "file": "Tushy.2026.10.04.jpg",
@@ -625847,6 +626279,42 @@
       "origin": "scan",
       "present": true,
       "size": 56463,
+      "valid": true
+    },
+    "VIXEN.2026.01.02": {
+      "code": "VIXEN.2026.01.02",
+      "file": "VIXEN.2026.01.02.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 78163,
+      "valid": true
+    },
+    "VIXEN.2026.05.07": {
+      "code": "VIXEN.2026.05.07",
+      "file": "VIXEN.2026.05.07.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 78145,
+      "valid": true
+    },
+    "VIXEN.2026.05.12": {
+      "code": "VIXEN.2026.05.12",
+      "file": "VIXEN.2026.05.12.jpg",
+      "first_seen": "2026-12-29",
+      "last_seen": "2026-12-29",
+      "mtime": "2026-12-29 21:56:05",
+      "note": "",
+      "origin": "reports",
+      "present": true,
+      "size": 114495,
       "valid": true
     },
     "VIXEN.2026.09.04": {
@@ -661562,10 +662030,10 @@
       "valid": true
     }
   },
-  "present": 55130,
+  "present": 55169,
   "rules": "清单即已下载记录：有 valid 记录=已下载；文件搬走后记录保留，不重复下载",
-  "total": 55130,
-  "updated_at": "2026-11-04 11:42:17",
-  "valid": 54954,
+  "total": 55169,
+  "updated_at": "2026-12-29 21:56:06",
+  "valid": 54993,
   "version": 1
 }

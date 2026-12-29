@@ -42,6 +42,7 @@ import time
 
 import win_utf8        # noqa: F401
 import atomic_io
+import covers_manifest as CM   # 封面分桶规则与 local 字段口径必须和全站一致
 
 SITE = os.path.join(ROOT, "data", "site")
 TPL = os.path.join(SR, "build", "templates")
@@ -297,6 +298,10 @@ def parse(html_text):
         bh.setdefault("code", v.get("number") or "")
         if v.get("release_date"):
             bh.setdefault("date", v["release_date"])
+        # 片池自带的图源（静态锚点没覆盖到的那些片子，落本地封面全靠这三条）
+        for k_src, k_dst in (("cover_url", "cover"), ("thumb_url", "thumb"), ("alt_cover_url", "alt")):
+            if v.get(k_src):
+                bh.setdefault(k_dst, v[k_src])
     for h in list(by_hash):
         if not by_hash[h].get("code") and h in pool:
             by_hash[h]["code"] = pool[h].get("number") or ""
@@ -324,6 +329,34 @@ def parse(html_text):
 
 # ---------------------------------------------------------------- 产物 1：数据 js
 def build_js(year, data, version):
+    out = os.path.join(SITE, "reports%s_page.js" % year)
+    # 保住 reports_assets.py 回填的 local / avatar_local（重跑解析不该把落图结果冲掉）；
+    # 但此刻文件真不在盘的要摘掉，免得页面去读一个不存在的本地路径
+    old = {}
+    if os.path.isfile(out):
+        try:
+            t0 = io.open(out, encoding="utf-8").read()
+            var0 = "window.JAVDB_RPT_PAGE = "
+            old, _ = json.JSONDecoder().raw_decode(t0[t0.index(var0) + len(var0):].rstrip(";\n "))
+        except Exception:                       # noqa: BLE001
+            old = {}
+
+    def keep(rel):
+        if not rel:
+            return ""
+        f = os.path.join(ROOT, *rel.split("/"))
+        return rel if os.path.isfile(f) and os.path.getsize(f) > 1024 else ""
+
+    old_bh, old_ac = old.get("byHash") or {}, old.get("actors") or {}
+    for h, v in data["by_hash"].items():
+        c = (v.get("code") or "").strip()
+        rel = keep((old_bh.get(h) or {}).get("local")) or keep(c and CM.local_field(c + ".jpg"))
+        if rel:
+            v["local"] = rel
+    for i, v in data["actors"].items():
+        rel = keep((old_ac.get(i) or {}).get("avatar_local")) or keep("assets/avatars/%s.jpg" % i)
+        if rel:
+            v["avatar_local"] = rel
     doc = {
         "year": year,
         "origin": ORIGIN,
@@ -333,14 +366,18 @@ def build_js(year, data, version):
         "tabLabels": data["tabs"] or {"all": "综合总榜", "0": "有码", "1": "无码", "2": "欧美", "3": "FC2"},
         "byHash": data["by_hash"],
         "actors": data["actors"],
+        "assets": old.get("assets") or {},
     }
-    out = os.path.join(SITE, "reports%s_page.js" % year)
-    body = ("/* 年度大赏原页索引：hash->番号、演员 id->年报卡片元信息（自动生成，勿手改）\n"
-            "   配套页面 reports%s.html；片池明细在原页内联的 MOVIES_BY_TYPE 里，此处不重复 */\n"
+    doc["assets"].update({"cover_local": sum(1 for v in data["by_hash"].values() if v.get("local")),
+                          "avatar_local": sum(1 for v in data["actors"].values() if v.get("avatar_local"))})
+    body = ("/* 年度大赏原页索引：hash->番号、演员 id->年报卡片元信息、本地封面/头像路径（自动生成，勿手改）\n"
+            "   配套页面 reports%s.html；片池明细在原页内联的 MOVIES_BY_TYPE 里，此处不重复\n"
+            "   local/avatar_local 由 reports_assets.py 落盘后回填，本脚本重跑时按「此刻在盘」保留 */\n"
             "window.JAVDB_RPT_PAGE = %s;\n" % (year, json.dumps(doc, ensure_ascii=False, separators=(",", ":"))))
     atomic_io.write_verified(out, body, verify=False)
-    log("数据 ->", out, "（%d KB，byHash %d / actors %d）"
-        % (len(body) // 1024, len(data["by_hash"]), len(data["actors"])))
+    log("数据 ->", out, "（%d KB，byHash %d / actors %d / 本地图 %d+%d）"
+        % (len(body) // 1024, len(data["by_hash"]), len(data["actors"]),
+           doc["assets"]["cover_local"], doc["assets"]["avatar_local"]))
     return out
 
 
@@ -348,7 +385,64 @@ def build_js(year, data, version):
 CF_RE = re.compile(r"<script>\(function\(\)\{function c\(\)\{var b=a\.contentDocument[\s\S]*?</script>\n?")
 
 
-def transform(html_text, year, version):
+def local_url_map(year, only_disk=True):
+    """从 data/site/reports<年>_page.js 取「远程图 URL -> 本地路径」映射。
+
+    只收**此刻磁盘上确实有真图片**的那些：年报页那些「清单登记过但目录已搬走」的，
+    保持远程地址（否则本地 file:// 下会先 404 再回退，白闪一下）。
+    等哪天把归档合回来重跑一次，它们就自动本地化了。
+    """
+    p = os.path.join(SITE, "reports%s_page.js" % year)
+    if not os.path.isfile(p):
+        return {}
+    t = io.open(p, encoding="utf-8").read()
+    var = "window.JAVDB_RPT_PAGE = "
+    if var not in t:
+        return {}
+    doc, _ = json.JSONDecoder().raw_decode(t[t.index(var) + len(var):].rstrip(";\n "))
+
+    def ok(rel):
+        if not rel:
+            return False
+        if not only_disk:
+            return True
+        f = os.path.join(ROOT, *rel.split("/"))
+        return os.path.isfile(f) and os.path.getsize(f) > 1024
+
+    m = {}
+    for v in (doc.get("byHash") or {}).values():
+        loc = v.get("local")
+        if not ok(loc):
+            continue
+        for k in ("cover", "thumb", "alt"):
+            u = v.get(k)
+            if u and u.startswith("http"):
+                m.setdefault(u, loc)
+    for v in (doc.get("actors") or {}).values():
+        loc = v.get("avatar_local")
+        u = v.get("avatar")
+        if ok(loc) and u and u.startswith("http"):
+            m.setdefault(u, loc)
+    return m
+
+
+def localize(html, urlmap):
+    """把原页里成对双引号包住的远程图 URL 整体换成本地路径。
+
+    一次替换同时覆盖两类落点：HTML 属性 src="https://…" 与内联 JSON 里
+    "cover_url":"https://…"（podium/gallery 卡片是原页 JS 现渲染的，只能改数据）。
+    只改引号内的整串，不动结构，视觉零差异。"""
+    n = 0
+    for url, loc in urlmap.items():
+        a, b = '"%s"' % url, '"%s"' % loc
+        c = html.count(a)
+        if c:
+            html = html.replace(a, b)
+            n += c
+    return html, n
+
+
+def transform(html_text, year, version, urlmap=None):
     out = html_text
     n0 = len(out)
     out = CF_RE.sub("", out)
@@ -362,6 +456,10 @@ def transform(html_text, year, version):
     # 非弹窗范围的站内链接 → 原站绝对地址
     for kind in EXTERNAL_KINDS:
         out = out.replace('href="/%s/' % kind, 'href="%s/%s/' % (ORIGIN, kind))
+    # 本地图优先（只换此刻在盘的；搬走的保持远程，视觉一致）
+    nloc = 0
+    if urlmap:
+        out, nloc = localize(out, urlmap)
 
     # 原页内联数据补一个 window 别名（弹窗层要读，但不动原页逻辑）
     alias = "const MOVIES_BY_TYPE = "
@@ -383,8 +481,8 @@ def transform(html_text, year, version):
     if k < 0:
         raise SystemExit("原页没有 </body>")
     out = out[:k] + inject + out[k:]
-    log("克隆页 %d KB -> %d KB（原页 %.1f KB，注入 %.1f KB）"
-        % (n0 // 1024, len(out) // 1024, n0 / 1024.0, (len(out) - n0) / 1024.0))
+    log("克隆页 %d KB -> %d KB（原页 %.1f KB，注入 %.1f KB，本地图改写 %d 处）"
+        % (n0 // 1024, len(out) // 1024, n0 / 1024.0, (len(out) - n0) / 1024.0, nloc))
     return out
 
 
@@ -393,6 +491,7 @@ def main():
     ap.add_argument("--year", default="2026")
     ap.add_argument("--src", default="", help="原页 HTML 路径（缺省自动找最新归档）")
     ap.add_argument("--check", action="store_true", help="只解析与对账，不写盘")
+    ap.add_argument("--no-localize", action="store_true", help="不改写本地图（克隆页全用原页远程图）")
     a = ap.parse_args()
     year = a.year
 
@@ -429,8 +528,11 @@ def main():
 
     version = time.strftime("%Y%m%d")
     build_js(year, data, version)
+    urlmap = {} if a.no_localize else local_url_map(year)
+    if urlmap:
+        log("本地图映射 %d 条（此刻在盘的才换）" % len(urlmap))
     out_html = os.path.join(ROOT, "reports%s.html" % year)
-    body = transform(html_text, year, version)
+    body = transform(html_text, year, version, urlmap)
     if os.path.isfile(out_html):
         io.open(atomic_io.backup_path(os.path.basename(out_html)), "w", encoding="utf-8").write(
             io.open(out_html, encoding="utf-8").read())

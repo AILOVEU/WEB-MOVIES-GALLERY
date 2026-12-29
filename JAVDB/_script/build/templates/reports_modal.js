@@ -166,8 +166,9 @@
     var loc = MOVIES[code] || null;
     var ext = EXT[code] || null;
     var names = (p.actors && p.actors.length) ? p.actors.slice() : splitNames((ext && ext.actor) || '');
+    var bh = BY_HASH[hash] || {};              // 静态锚点/落图信息（local 由 reports_assets.py 回填）
     var cover = uniqFilter([
-      loc && loc.local, p.cover_url, loc && loc.img, ext && ext.img, p.alt_cover_url, p.thumb_url
+      bh.local, loc && loc.local, p.cover_url, loc && loc.img, ext && ext.img, p.alt_cover_url, p.thumb_url
     ]);
     return {
       hash: hash, code: code || hash || '—',
@@ -224,7 +225,7 @@
     codes.forEach(function (c) { if (!MOVIES[c]) extra.push(c); });
     return {
       id: id, name: name || '—',
-      avatar: uniqFilter([(loc && loc.avatar_local), (p && p.avatar), (loc && loc.avatar)]),
+      avatar: uniqFilter([(p && p.avatar_local), (loc && loc.avatar_local), (p && p.avatar), (loc && loc.avatar)]),
       gain: p && p.gain, sub: p && p.sub, tags: (p && p.tags) || [], debut: p && p.debut,
       ctx: (p && p.ctx) || [], medal: p && p.medal,
       works: hashes.map(function (h) { return movieModel({ hash: h }); }),

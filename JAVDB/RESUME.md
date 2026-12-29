@@ -404,7 +404,7 @@ $py='python'; $w='<工程根>/script'   # 在本机：d:/workspace/z_WEB-MOVIES-
 | 按发行年份筛 TG 待下名单 | `python _script/manifest/tg_series_gap.py --since 2023 --until 2026 --out _pipeline/<日期>/series_2023_2026.txt` |
 | **LTX 磁力表外部并入**（评论区/网盘整理的表，补站内 api 没有的链接） | `python _script/build/ltx_merge_table.py --csv <一览表.csv> --dry-run` → 去掉 `--dry-run` 落盘（明细 `_pipeline/<日期>/ltx_table_added.json`） |
 | **年度影迷大赏榜单**（javdb586.com/reports/<年份> → TOP250 视图新标签「年度大赏」） | `python _script/crawl/reports_update.py --year=2026`（`--dry-run` 只报覆盖率；`--no-fetch` 跳过 JavBus）。产出 `data/site/reports<年份>.js`（JAVDB_RANKINGS.reports<年份> + JAVDB_EXT_MOVIES + __REPORTS_FIX 防快照覆盖）；本地缺的番号走 JavBus 补封面/标题，磁力只增不删并进 `data/state/magnets.js` 后自动重建 16 桶 + bump_refs。详见第 6.3 节 |
-| **年度大赏原页克隆 + 内置弹窗**（整页 1:1 克隆，点影片/女优改走站内弹窗） | `python _script/build/reports_page.py --year=2026` → `reports2026.html` + `data/site/reports2026_page.js`；核对 `python _script/build/verify_reports_clone.py`（逐字节）+ `node _script/verify/reports_modal_check.js`（CDP 32 项断言）。详见第 6.4 节 |
+| **年度大赏原页克隆 + 内置弹窗**（整页 1:1 克隆，点影片/女优改走站内弹窗） | `python _script/build/reports_page.py --year=2026` → `reports2026.html` + `data/site/reports2026_page.js`；落图 `python _script/build/reports_assets.py --year=2026`（封面进 `assets/covers/<bucket>/`、头像进 `assets/avatars/`，守第 10 节清单铁律）；核对 `python _script/build/verify_reports_clone.py`（逐字节）+ `node _script/verify/reports_modal_check.js`（CDP 41 项断言）。详见第 6.4 节 |
 
 ### 6.1 LTX 磁力库（`data/site/ltx.js`）一步到位
 
@@ -481,9 +481,10 @@ $py='python'; $w='<工程根>/script'   # 在本机：d:/workspace/z_WEB-MOVIES-
 只把「点影片 / 点女优」两件事从跳站外改成站内弹窗（其余观感、交互、数据一律不动）。
 
 ```
-python _script/build/reports_page.py --year=2026 [--src=原页HTML] [--check]
+python _script/build/reports_page.py --year=2026 [--src=原页HTML] [--check] [--no-localize]
+python _script/build/reports_assets.py --year=2026 [--workers=8] [--dry-run] [--force]   # 封面/头像落本地
 python _script/build/verify_reports_clone.py --year=2026      # 逐字节核对：克隆页 = 原页 + 预期改写
-node _script/verify/reports_modal_check.js                     # CDP 端到端：拦截/弹窗/分桶/原页交互 32 项断言
+node _script/verify/reports_modal_check.js                     # CDP 端到端：拦截/弹窗/分桶/本地图 41 项断言
 ```
 
 - **源页**：`reports_update.py` 归档的 `_pipeline/<日期>/reports_<年份>.html`（`find_src` 自动挑最新，也可 `--src` 指定）。
@@ -517,8 +518,35 @@ node _script/verify/reports_modal_check.js                     # CDP 端到端�
   ⚠ `#topnav` 的切换脚本已加 `if(!a.dataset.view) return;`，否则直链会被 preventDefault 吃掉。
 - 验收基线（2026-12-29）：32 项断言全过；荣誉墙 5 张、片池卡片 20 张、女优锚点 52、影片锚点 93（静态 73 + JS 20）；
   安全模式 / 赛道切换 / 可播筛选 / 锚点导航 均不受影响；截图在 `_logs/shots/rdv_*.png`。
-- 2027 年：先 `reports_update.py --year=2027`（抓源页 + 补磁力），再 `reports_page.py --year=2027`，
+- **封面 / 女优照片落本地**（2026-12-29 补）：原页用的是 `c0.jdbstatic.com` 远程图，断网就是白块，
+  所以加了 `_script/build/reports_assets.py`，把年报这批图落到**全站同一套目录**里：
+  ```bash
+  python _script/build/reports_assets.py --year=2026 [--workers=8] [--dry-run] [--force]
+  ```
+  - 封面 → `assets/covers/<bucket>/<番号>.jpg`（bucket 直接调 `covers_manifest.cover_bucket`，
+    实测与 movies.js 现存的 54752 条 `local` **零不一致**，不会写出第二个错位副本）；
+    头像 → `assets/avatars/<演员id>.jpg`（与 `avatars_localize.py` 同一套）。
+  - **守第 10 节铁律**：封面只认 `covers_manifest.have(code)`，头像只认 `actors.js` 有没有 `avatar_local`。
+    年报 103 个番号里 64 个清单早就登记过（文件在你搬走的归档里）→ **不重下**；
+    38 位演员里 8 位已在收藏清单 → 也不重下。首跑实际新增：封面 39 张 + 头像 30 张，3.0 MB，0 失败。
+  - 真伪仍走 `covers_manifest.is_valid_image`（文件头 magic bytes，CF 拦截页一律拒收）；
+    403/404/410 记进 `data/state/avatars_unavailable.json` 不再重试；改清单前先快照 `_backup/<日期>/covers_manifest.json`。
+  - 回填 `data/site/reports<年>_page.js`：`byHash[*].local`、`actors[*].avatar_local`。
+    `reports_page.py` 重跑时 `build_js` 会**保住这些字段**，但按「此刻是否在盘」摘掉失效的 ——
+    所以「登记过但文件不在」的条目自动退回远程图，页面不会闪断图。
+  - `reports_page.py` 新增本地图改写：把成对双引号包住的远程图 URL 整串换成 `assets/...`，
+    **一次替换同时覆盖 HTML 属性 `src="…"` 和内联 JSON 里的 `"cover_url":"…"`**
+    （podium/gallery 卡片是原页 JS 现渲染的，只能改数据）；`--no-localize` 可关。
+    实测改写 154 处，静态区 61/206 张图走本地，片池 29/100 走本地，其余 145 张仍是远程（归档不在盘）。
+  - 弹窗层的图序：`byHash.local → movies.js local → 年报 cover_url → JavBus img → alt → thumb → SVG`，
+    女优头像 `actors[id].avatar_local → actors.js avatar_local → 年报 avatar`，靠 `imgTag` 的 onerror 链逐级回退。
+  - ⚠ `JAVDB/assets/` 在 `.gitignore` 第 34 行，图片本体**不进 git**，进 git 的只有清单与 page.js 的路径字段。
+- 2027 年：`reports_update.py --year=2027`（抓源页+补磁力）→ `reports_page.py --year=2027`（出克隆页）
+  → `reports_assets.py --year=2027`（落图）→ 重跑一次 `reports_page.py --year=2027`（把 local 写进页面），
   最后在 index.html 顶部导航补一行 `<a href="reports2027.html">`。
+- 验收基线（2026-12-29 二次）：`verify_reports_clone.py` 仍逐字节相等（本地图改写计入预期改写）；
+  `reports_modal_check.js` **41 项全过**，新增 6 项落图断言（静态区本地图数、片池 cover_url 本地化比例、
+  naturalWidth 解码、在盘封面走 `assets/covers/35/FMDL-013.jpg`、在盘头像走 `assets/avatars/neRNX.jpg`）。
 
 ---
 

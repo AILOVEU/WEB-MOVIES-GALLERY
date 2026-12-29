@@ -21,7 +21,7 @@ import win_utf8        # noqa: F401
 import reports_page as R
 
 
-def expected(a):
+def expected(a, year):
     """把 transform() 里的改写规则原样重放一遍（不含注入块）。"""
     t = R.CF_RE.sub("", a)
     t = t.replace('href="/"', 'href="index.html"')
@@ -29,6 +29,7 @@ def expected(a):
         t = t.replace('href="/%s"' % tag, 'href="%s/%s"' % (R.ORIGIN, tag))
     for kind in R.EXTERNAL_KINDS:
         t = t.replace('href="/%s/' % kind, 'href="%s/%s/' % (R.ORIGIN, kind))
+    t, _n = R.localize(t, R.local_url_map(year))      # 本地图改写（只换此刻在盘的）
     k = t.find("const MOVIES_BY_TYPE = ")
     kk = t.index(";\n", k) + 2
     return t[:kk] + "window.JAVDB_RPT_MOVIES = MOVIES_BY_TYPE;\n" + t[kk:]
@@ -49,7 +50,7 @@ def main():
     i = clone.find("\n<!-- ===== 内置弹窗层")
     j = clone.rfind("</body>")
     core = clone[:i] + clone[j:]
-    exp = expected(orig)
+    exp = expected(orig, a.year)
     print("原页 %d B / 预期改写 %d B / 克隆去注入 %d B" % (len(orig), len(exp), len(core)))
     ok = exp == core
     print("去掉注入块后逐字节等于「原页+预期改写」：", ok)

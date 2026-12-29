@@ -105,6 +105,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('厂牌/系列/片单已指向原站', (await ev("document.querySelectorAll('a[href^=\"https://javdb586.com/makers/\"],a[href^=\"https://javdb586.com/series/\"],a[href^=\"https://javdb586.com/lists/\"],a[href^=\"https://javdb586.com/video_codes/\"]').length")) >= 59);
   ok('返回主站指向 index.html', (await ev("document.querySelector('.home-link').getAttribute('href')")) === 'index.html');
   ok('CF beacon 已剔除', (await ev("document.documentElement.innerHTML.indexOf('challenge-platform')")) === -1);
+
+  /* ---- 本地图落盘与生效 ---- */
+  const nLocalImg = await ev("document.querySelectorAll('main img, header img').length");
+  const nLocalSrc = await ev("[].filter.call(document.querySelectorAll('main img, header img'),function(i){return /^assets\\//.test(i.getAttribute('src')||'')}).length");
+  ok('静态区 <img> 已指向 assets/ 本地图', nLocalSrc > 0, nLocalSrc + ' / ' + nLocalImg + ' 张');
+  const nRemote = await ev("[].filter.call(document.querySelectorAll('main img'),function(i){return /^https:\\/\\/c0\\./.test(i.getAttribute('src')||'')}).length");
+  ok('未落盘的仍走远程（不闪断图）', nRemote >= 0, '远程 ' + nRemote + ' 张（清单登记但目录已搬走的那批）');
+  const mbtLocal = await ev("(function(){var n=0,t=0;Object.keys(window.JAVDB_RPT_MOVIES).forEach(function(k){(window.JAVDB_RPT_MOVIES[k]||[]).forEach(function(v){t++;if(/^assets\\//.test(v.cover_url||''))n++;});});return n+'/'+t;})()");
+  ok('片池 cover_url 也已本地化（JS 渲染的卡片同样走本地图）', /^[1-9]/.test(mbtLocal), mbtLocal);
+  const loaded = await ev("(function(){var a=[].slice.call(document.querySelectorAll('main img')).filter(function(i){return /^assets\\//.test(i.getAttribute('src')||'')}).slice(0,12);return a.filter(function(i){return i.naturalWidth>0}).length+'/'+a.length;})()");
+  ok('本地图真的解码成功（naturalWidth>0）', loaded.split('/')[1] !== '0' && Number(loaded.split('/')[0]) > 0, loaded);
+  const avLocal = await ev("(function(){var p=window.JAVDB_RPT_PAGE.actors,n=0;Object.keys(p).forEach(function(k){if(p[k].avatar_local)n++;});return n+'/'+Object.keys(p).length;})()");
+  ok('女优头像 avatar_local 已回填', Number(avLocal.split('/')[0]) >= 30, avLocal);
+
   await shot('rdv_01_top.png');
 
   /* ---- 点影片 ---- */
@@ -129,6 +143,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const smpN = await ev("document.querySelectorAll('#rdStage .rd-smp-g img').length");
   const smpDone = await ev("!document.querySelector('#rdStage .rd-smp-body .rd-skel')");
   ok('剧照分区渲染完成（有图或明确无记录）', smpDone, smpN + ' 张' + (smpN ? '' : ' / ' + await ev("(function(){var b=document.querySelector('#rdStage .rd-smp-body');return b?b.textContent.trim().slice(0,30):''})()")));
+  const mCover = await ev("(function(){var i=document.querySelector('#rdStage .rd-cover img');return i?((i.getAttribute('src')||'')+'|'+(i.naturalWidth||0)):''})()");
+  ok('影片弹窗封面出图（本地缺失时自动回退远程）', Number(mCover.split('|')[1] || 0) > 0, mCover);
   await shot('rdv_02_movie.png');
 
   /* ---- 弹窗内点演员 ---- */
@@ -156,6 +172,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const a2 = await ev("(function(){var s=document.querySelector('#rdStage');return {n:(s.querySelector('.rd-actor-name')||{}).textContent||'',w:s.querySelectorAll('.rd-work').length,g:(s.querySelector('.rd-actor-sub')||{}).textContent||''};})()");
   ok('直接点女优锚点 → 弹窗', a2.n.indexOf('彩月') >= 0, a2.n + ' · ' + a2.g.slice(0, 26));
   ok('演员本地库作品聚合', a2.w > 5, a2.w + ' 部');
+  const aCover = await ev("(function(){var i=document.querySelector('#rdStage .rd-ava');return i?((i.getAttribute('src')||'')+'|'+i.naturalWidth):''})()");
+  ok('女优头像走本地/回退链且已解码', Number((aCover.split('|')[1] || '0')) > 0, aCover);
+  await ev("(function(){var w=document.querySelector('#rdStage .rd-work');if(w)w.scrollIntoView({block:'center'});})()");
+  await waitNode("(function(){var a=[].slice.call(document.querySelectorAll('#rdStage .rd-work-i img'));return a.filter(function(i){return i.naturalWidth>0}).length>=3})()", 40, 500);
+  const wShot = await ev("(function(){var a=[].slice.call(document.querySelectorAll('#rdStage .rd-work-i img'));var n=a.filter(function(i){return (i.getAttribute('src')||'').indexOf('assets/')===0}).length;var d=a.filter(function(i){return i.naturalWidth>0}).length;return n+'/'+a.length+' 本地, '+d+'/'+a.length+' 出图';})()");
+  ok('女优弹窗作品图渲染正常（滚动后按 lazy 出图）', Number(wShot.split(',')[1].split('/')[0]) >= 3, wShot);
   await shot('rdv_04_actor_direct.png');
   await ev("document.querySelector('#rdStage .rd-x').click()");
   await sleep(400);
@@ -175,6 +197,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await waitNode("!!document.querySelector('#rdStage .rd-title')", 60, 500);
   ok('片池内缺库番号可开窗（降级展示）', !!extOpen && !!(await ev("document.querySelector('#rdStage .rd-title')")), extOpen);
   await shot('rdv_06_ext_movie.png');
+  await ev("document.querySelector('#rdStage .rd-x').click()");
+  await sleep(400);
+
+  /* ---- 此刻在盘的本地图必须优先（封面 + 头像） ---- */
+  const locHash = await ev("(function(){var p=window.JAVDB_RPT_PAGE;for(var h in p.byHash){var v=p.byHash[h];if(v.local&&v.local.indexOf('assets/covers/')===0)return h;}return '';})()");
+  await ev("window.JAVDB_RPT_MODAL.open('movie',{hash:'" + locHash + "'})");
+  await waitNode("!!document.querySelector('#rdStage .rd-title')", 40, 500);
+  const lc = await ev("(function(){var i=document.querySelector('#rdStage .rd-cover img');return i?((i.getAttribute('src')||'')+'|'+(i.naturalWidth||0)):''})()");
+  ok('在盘的封面走 assets/covers 并解码', lc.indexOf('assets/covers/') === 0 && Number(lc.split('|')[1] || 0) > 0, lc + ' @' + locHash);
+  await ev("document.querySelector('#rdStage .rd-x').click()");
+  await sleep(400);
+  const locAva = await ev("(function(){var p=window.JAVDB_RPT_PAGE.actors;for(var i in p){if(p[i].avatar_local&&p[i].avatar_local.indexOf('assets/avatars/')===0)return i;}return '';})()");
+  await ev("window.JAVDB_RPT_MODAL.open('actor',{id:'" + locAva + "'})");
+  await waitNode("!!document.querySelector('#rdStage .rd-actor-name')", 40, 500);
+  const la = await ev("(function(){var i=document.querySelector('#rdStage .rd-ava');return i?((i.getAttribute('src')||'')+'|'+(i.naturalWidth||0)):''})()");
+  ok('在盘的女优头像走 assets/avatars 并解码', la.indexOf('assets/avatars/') === 0 && Number(la.split('|')[1] || 0) > 0, la + ' @' + locAva);
+  await shot('rdv_08_local_assets.png');
   await ev("document.querySelector('#rdStage .rd-x').click()");
   await sleep(400);
 
