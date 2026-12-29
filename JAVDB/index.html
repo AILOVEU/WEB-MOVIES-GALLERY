@@ -271,6 +271,7 @@ h1 small{color:var(--fg2);font-weight:400;font-size:12px;margin-left:8px}
     <a href="#" data-view="collection">收藏</a>
     <a href="#" data-view="mylist" class="on">片单</a>
     <a href="#" data-view="top250">TOP250</a>
+    <a href="reports2026.html" title="2026 年度影迷大赏（原页克隆 + 内置弹窗）">年度大赏</a>
   </div>
   <div class="tabs imgmode" id="g-imgmode" title="切换图片来源：本地资源 / 原始图源">
     <button class="btn on" data-mode="local">本地图</button>
@@ -389,6 +390,7 @@ h1 small{color:var(--fg2);font-weight:400;font-size:12px;margin-left:8px}
   <div class="hwrap">
     <h1 id="t-title">TOP250</h1>
     <div class="sorts" id="t-catsel" title="榜单切换"></div>
+    <a class="btn" id="t-pagebtn" href="reports2026.html" style="display:none" title="原页版：荣誉墙 / 女神榜 / 时间轴 / 厂牌榜，点影片与女优走内置弹窗">原页版 &#8599;</a>
     <input id="t-q" type="search" placeholder="搜索番号 / 标题…">
     <button class="btn" id="t-ltxbtn" title="只看磁力含 LTX 标签的影片">只看LTX</button>
     <div class="vrow">
@@ -424,14 +426,14 @@ h1 small{color:var(--fg2);font-weight:400;font-size:12px;margin-left:8px}
 </div>
 
 <!-- ===== 共享数据 ===== -->
-<script src="data/site/movies.js?v=20261228"></script>
-<script src="data/site/actors.js?v=20261228"></script>
-<script src="data/site/series.js?v=20261228"></script>
-<script src="data/site/watched.js?v=20261228"></script>
-<script src="data/site/want.js?v=20261228"></script>
-<script src="data/site/ltx.js?v=20261228"></script>
-<script src="data/site/top250.js?v=20261228"></script>
-<script src="data/site/reports2026.js?v=20261228"></script>
+<script src="data/site/movies.js?v=20261229"></script>
+<script src="data/site/actors.js?v=20261229"></script>
+<script src="data/site/series.js?v=20261229"></script>
+<script src="data/site/watched.js?v=20261229"></script>
+<script src="data/site/want.js?v=20261229"></script>
+<script src="data/site/ltx.js?v=20261229"></script>
+<script src="data/site/top250.js?v=20261229"></script>
+<script src="data/site/reports2026.js?v=20261229"></script>
 <script src="data/top250_versions/manifest.js?v=20261110"></script>
 
 <script>
@@ -439,7 +441,7 @@ h1 small{color:var(--fg2);font-weight:400;font-size:12px;margin-left:8px}
    共享层：数据 + 详情弹层 + 磁力 + 图片模式 + 全局 openModal/closeModal
    （三个视图共用，只此一份）
    =================================================================== */
-const BUILD_V = '20261228';
+const BUILD_V = '20261229';
 const MOVIES = window.JAVDB_MOVIES || {};
 const LT = window.JAVDB_LTX || {};
 const IMG_MODE_KEY = 'javdb_img_mode';
@@ -856,6 +858,8 @@ window.addEventListener('scroll', ()=>{ backtop.style.display = window.scrollY>5
     catselEl.innerHTML=CATS.map(k=>`<button class="sbtn${k===cat?' on':''}" data-c="${esc2(k)}">${esc2((RANKS[k]&&RANKS[k].name)||k)}</button>`).join('');
     if(ttlEl) ttlEl.textContent=(RANKS[cat]&&RANKS[cat].name)||'TOP250';
     verEl.parentElement && (verEl.parentElement.style.display = cat==='top250' ? '' : 'none');
+    const pg=document.getElementById('t-pagebtn');
+    if (pg) pg.style.display = cat.indexOf('reports')===0 ? '' : 'none';
   }
   catselEl.addEventListener('click', e=>{
     const b=e.target.closest('.sbtn'); if(!b||b.dataset.c===cat) return;
@@ -936,7 +940,7 @@ function switchView(name){
   document.querySelectorAll('#topnav a').forEach(a=>a.classList.toggle('on', a.dataset.view===name));
   prefSet({view:name});
 }
-document.querySelectorAll('#topnav a').forEach(a=>a.addEventListener('click', e=>{ e.preventDefault(); switchView(a.dataset.view); window.scrollTo({top:0}); }));
+document.querySelectorAll('#topnav a').forEach(a=>a.addEventListener('click', e=>{ if(!a.dataset.view) return; e.preventDefault(); switchView(a.dataset.view); window.scrollTo({top:0}); }));
 const _savedView = prefGet().view;
 switchView(['collection','mylist','top250'].includes(_savedView) ? _savedView : 'mylist');
 </script>

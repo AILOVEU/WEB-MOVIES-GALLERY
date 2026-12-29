@@ -404,6 +404,7 @@ $py='python'; $w='<工程根>/script'   # 在本机：d:/workspace/z_WEB-MOVIES-
 | 按发行年份筛 TG 待下名单 | `python _script/manifest/tg_series_gap.py --since 2023 --until 2026 --out _pipeline/<日期>/series_2023_2026.txt` |
 | **LTX 磁力表外部并入**（评论区/网盘整理的表，补站内 api 没有的链接） | `python _script/build/ltx_merge_table.py --csv <一览表.csv> --dry-run` → 去掉 `--dry-run` 落盘（明细 `_pipeline/<日期>/ltx_table_added.json`） |
 | **年度影迷大赏榜单**（javdb586.com/reports/<年份> → TOP250 视图新标签「年度大赏」） | `python _script/crawl/reports_update.py --year=2026`（`--dry-run` 只报覆盖率；`--no-fetch` 跳过 JavBus）。产出 `data/site/reports<年份>.js`（JAVDB_RANKINGS.reports<年份> + JAVDB_EXT_MOVIES + __REPORTS_FIX 防快照覆盖）；本地缺的番号走 JavBus 补封面/标题，磁力只增不删并进 `data/state/magnets.js` 后自动重建 16 桶 + bump_refs。详见第 6.3 节 |
+| **年度大赏原页克隆 + 内置弹窗**（整页 1:1 克隆，点影片/女优改走站内弹窗） | `python _script/build/reports_page.py --year=2026` → `reports2026.html` + `data/site/reports2026_page.js`；核对 `python _script/build/verify_reports_clone.py`（逐字节）+ `node _script/verify/reports_modal_check.js`（CDP 32 项断言）。详见第 6.4 节 |
 
 ### 6.1 LTX 磁力库（`data/site/ltx.js`）一步到位
 
@@ -473,6 +474,51 @@ $py='python'; $w='<工程根>/script'   # 在本机：d:/workspace/z_WEB-MOVIES-
 - 首跑 2026-12-28：41 番号（movies.js 命中 19），EXT 22 条全部有封面，JavBus 磁力新增 105 条（DASS-832×46、SNOS-461×25、GOJU-306×13 等）；
   欧美类（Blacked/Tushy 等日期式番号）JavBus 无页面 → 封面用年报 thumb、磁力留空。
 - 2027 年换新榜：直接 `--year=2027`，再在 index.html 共享数据区照抄一行 `<script src="data/site/reports2027.js?v=…">` 即可。
+
+### 6.4 年度大赏「原页克隆 + 内置弹窗」（`reports<年份>.html`，2026-12-29 上线）
+
+6.3 是把年报**拆成本地榜单**塞进 TOP250 视图；本节是把年报页**整页 1:1 克隆到本地**，
+只把「点影片 / 点女优」两件事从跳站外改成站内弹窗（其余观感、交互、数据一律不动）。
+
+```
+python _script/build/reports_page.py --year=2026 [--src=原页HTML] [--check]
+python _script/build/verify_reports_clone.py --year=2026      # 逐字节核对：克隆页 = 原页 + 预期改写
+node _script/verify/reports_modal_check.js                     # CDP 端到端：拦截/弹窗/分桶/原页交互 32 项断言
+```
+
+- **源页**：`reports_update.py` 归档的 `_pipeline/<日期>/reports_<年份>.html`（`find_src` 自动挑最新，也可 `--src` 指定）。
+- **产物 1** `data/site/reports<年份>_page.js` → `window.JAVDB_RPT_PAGE`：
+  `byHash`（104 条：hash → 番号/评分/封面/上榜位置，静态锚点里那些不在片池的片子全靠它）、
+  `actors`（38 条：演员 id → 姓名/头像/涨粉/标签/代表作/出现过的榜单）、`tabLabels`。
+  片池 80 部的明细**不复制**——原页内联的 `const MOVIES_BY_TYPE` 后面由构建脚本补一行
+  `window.JAVDB_RPT_MOVIES = MOVIES_BY_TYPE;` 直接复用（顶层 const 不挂 window，这是老规矩，见 11.7）。
+- **产物 2** `reports<年份>.html`：除以下 5 类改写外与原页**逐字节相同**（`verify_reports_clone.py` 就是拿这个当断言的）：
+  1. 删 Cloudflare beacon（file:// 下只会报错）；
+  2. `href="/"` → `index.html`（返回主站/品牌标/回顶 5 处）；favicon 改绝对地址；
+  3. `/makers/ /video_codes/ /series/ /lists/` → `https://javdb586.com/...` 绝对地址（**不在弹窗范围，保持跳站外**）；
+  4. 末尾注入弹窗层（`<style>` + `#rdMask/#rdStage` + `<script>`，模板见下）；
+  5. `/v/`（73 个静态锚点 + JS 渲染的 podium/gallery）与 `/actors/`（52 个）**href 原样不动**，
+     由注入层在 **document 捕获阶段** `preventDefault + stopPropagation` 接管 → 好处是 JS 后来渲染的卡片天然生效。
+- **模板才是源文件**：`_script/build/templates/reports_modal.{css,js}`，改弹窗改这里再重跑构建，**别改产物 HTML**。
+  样式沿用原页 CSS 变量（`--gold/--bg-card/--radius`），所以弹窗看着像年报页自己的组件。
+- **影片弹窗**内容：封面（本地→jdbstatic covers→DMM alt→thumbs→SVG 的 onerror 链）、番号+评分+人评、
+  标题、演员 chip（可点→女优弹窗）、厂牌、发行日、想看/看过/浏览/源站磁力数、
+  上榜位置（`MOVIES_BY_TYPE` 的赛道名次 + 静态锚点的 h3 区块名）、
+  本地视频（解说/预告双 tab）、磁力（LTX + JavDB + JavBus，`mag_<b>.js` 分桶）、剧照（`smp_<b>.js` 分桶）、
+  年度高赞短评、复制番号/复制磁力、JavDB/年报原站/JavBus 三个出口。
+- **女优弹窗**内容：头像+姓名+涨粉+新作数+标签+出现过的榜单，
+  「年度榜单作品」（按演员名命中片池 80 部）+「本地库收录」（`actors.js` 清单优先，
+  没清单的走 **movies.js 标题命中**兜底——年报 38 位里只有 8 位在本地演员清单，标题命中能救回一大批，
+  实测彩月七緒 104 部 / LTX 78 条），作品卡可点→影片弹窗，历史栈支持「← 返回」与 Backspace。
+- **首屏零额外开销**：`movies.js`(19MB)/`ltx.js`/`actors.js`/`want`/`watched` 是**首次开弹窗才注入**的，
+  页面加载与原页完全一致；`reports<年份>_page.js` 与 `reports<年份>.js` 很小，正常 `<script src>`。
+- 数据没到位时弹窗先渲染骨架（`.rd-skel`），磁力/剧照分桶回来后**只替换对应区块**，不重绘整窗（免得打断播放）。
+- 入口：`index.html` 顶部导航新增「年度大赏」直链；TOP250 视图选到 `reports*` 榜单时多一个「原页版 ↗」按钮。
+  ⚠ `#topnav` 的切换脚本已加 `if(!a.dataset.view) return;`，否则直链会被 preventDefault 吃掉。
+- 验收基线（2026-12-29）：32 项断言全过；荣誉墙 5 张、片池卡片 20 张、女优锚点 52、影片锚点 93（静态 73 + JS 20）；
+  安全模式 / 赛道切换 / 可播筛选 / 锚点导航 均不受影响；截图在 `_logs/shots/rdv_*.png`。
+- 2027 年：先 `reports_update.py --year=2027`（抓源页 + 补磁力），再 `reports_page.py --year=2027`，
+  最后在 index.html 顶部导航补一行 `<a href="reports2027.html">`。
 
 ---
 
