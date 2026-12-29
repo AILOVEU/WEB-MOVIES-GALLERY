@@ -361,8 +361,7 @@
       '<button type="button" class="rd-x" title="关闭 (Esc)">×</button>' +
       '<div class="rd-pad">' +
       '<div class="rd-top">' +
-      '<div class="rd-cover">' + imgTag(m.cover, '', m.code) + flagsHTML(m) +
-      '<span class="rd-dl" data-copy="' + esc(m.code) + '">复制番号</span></div>' +
+      '<div class="rd-cover">' + imgTag(m.cover, '', m.code) + flagsHTML(m) + '</div>' +
       '<div>' +
       '<div class="rd-code">' + esc(m.code) +
       (m.score != null ? '<span class="rd-sc">★ ' + Number(m.score).toFixed(2) + '</span>' : '') + '</div>' +

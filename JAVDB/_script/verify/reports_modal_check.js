@@ -145,6 +145,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('剧照分区渲染完成（有图或明确无记录）', smpDone, smpN + ' 张' + (smpN ? '' : ' / ' + await ev("(function(){var b=document.querySelector('#rdStage .rd-smp-body');return b?b.textContent.trim().slice(0,30):''})()")));
   const mCover = await ev("(function(){var i=document.querySelector('#rdStage .rd-cover img');return i?((i.getAttribute('src')||'')+'|'+(i.naturalWidth||0)):''})()");
   ok('影片弹窗封面出图（本地缺失时自动回退远程）', Number(mCover.split('|')[1] || 0) > 0, mCover);
+  /* ---- 回归：封面右上角不该再有「复制番号」压着关闭按钮 ---- */
+  const noDl = await ev("(function(){var s=document.querySelector('#rdStage');return !s.querySelector('.rd-dl') && s.textContent.indexOf('复制番号') < 0;})()");
+  ok('无「复制番号」按钮', noDl === true, noDl ? '已移除' : '仍在');
+  const hit = await ev("(function(){var x=document.querySelector('#rdStage .rd-x');if(!x)return 'no-x';var r=x.getBoundingClientRect();var e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return x.contains(e)||e===x?'x':'blocked:'+(e?e.className||e.tagName:'null');})()");
+  ok('关闭按钮中心可命中（无元素遮挡）', hit === 'x', hit);
   await shot('rdv_02_movie.png');
 
   /* ---- 弹窗内点演员 ---- */
