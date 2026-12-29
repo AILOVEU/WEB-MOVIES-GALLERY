@@ -61,3 +61,6 @@ JAVDB/data/state/*.a
 JAVDB/data/state/*.b
 JAVDB/data/site/*.a
 JAVDB/data/site/*.b
+
+# Windows 下 shell 重定向 "> nul" 误建的 0 字节垃圾文件
+nul
