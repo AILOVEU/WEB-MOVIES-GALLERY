@@ -93,7 +93,9 @@ function gj(p) {
   console.log('snapshot', meta.snapshot, 'total', meta.total, 'updated_at', meta.updated_at);
 
   const all = []; let offset = 0; const limit = 60; let guard = 0;
-  while (offset < meta.total && guard++ < 200) {
+  // 护栏按 total 动态算（2026-12-29 修：站点 14400 部时写死 200 页=12000 条会截尾）
+  const guardMax = Math.ceil(meta.total / limit) + 10;
+  while (offset < meta.total && guard++ < guardMax) {
     const out = await ev(`(async()=>{const r=await window.__ltx.call('POST','/api/items/query',{snapshot:window.__ltx.snapshot,offset:${offset},limit:${limit}});return JSON.stringify(r)})()`);
     const r = JSON.parse(out);
     if (r.err) { console.error('ERR 分页失败 @', offset, r.err); process.exit(1); }
