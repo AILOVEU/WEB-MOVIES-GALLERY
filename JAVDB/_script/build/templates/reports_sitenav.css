@@ -31,17 +31,10 @@
 }
 .sitenav .imgmode .btn:hover { color: #e8eaf0; border-color: #6b7385; }
 .sitenav .imgmode .btn.on { background: #e85d3d; color: #fff; border-color: #e85d3d; font-weight: 600; }
-.sitenav .resetbtn {
-  margin-left: 6px; flex: none; padding: 4px 10px; font-size: 12px; border-radius: 6px;
-  background: transparent; border: 1px solid #2a2f3d; color: #6b7385;
-  cursor: pointer; transition: .15s; white-space: nowrap; font-family: inherit;
-}
-.sitenav .resetbtn:hover { color: #e85d3d; border-color: #e85d3d; background: #16181f; }
 @media(max-width:560px) {
   .sitenav { padding: 0 12px; gap: 8px; }
   .sitenav .sbrand { font-size: 13px; }
   .sitenav .imgmode .btn { padding: 3px 7px; font-size: 11px; }
-  .sitenav .resetbtn { padding: 3px 7px; font-size: 11px; }
 }
 @media(max-width:640px) {
   .sitenav { height: 44px; padding: 0 10px; gap: 8px; flex-wrap: nowrap; }
@@ -55,6 +48,4 @@
   .sitenav a { padding: 4px 10px; font-size: 12.5px; }
   .sitenav .imgmode { margin-left: 6px; }
   .sitenav .imgmode .btn { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
-  .sitenav .resetbtn { padding: 4px 8px; margin-left: 4px; }
-  .sitenav .resetbtn .rt { display: none; }
 }

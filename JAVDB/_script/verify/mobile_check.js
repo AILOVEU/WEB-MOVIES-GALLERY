@@ -113,6 +113,10 @@ const AUDIT = `(function(){
 
   /* ---------- index.html 三视图 + 年度大赏榜单 ---------- */
   await open('index.html');
+  const idxNav = JSON.parse(await ev("(function(){var s=document.querySelector('.sitenav');return JSON.stringify({" +
+    "mode:[].slice.call(s.querySelectorAll('#g-imgmode .btn')).map(function(b){return b.textContent.trim()})," +
+    "reset:!!s.querySelector('#g-reset,.resetbtn')});})()"));
+  ok('index：导航只有「本地 / 联网」切换、无刷新按钮', idxNav.mode.join(',') === '本地,联网' && idxNav.reset === false, idxNav.mode.join(',') + ' reset=' + idxNav.reset);
   await ev("document.getElementById('topnav').querySelector('[data-view=mylist]').click()"); await sleep(900);
   await audit('index/片单'); await shot('mob_01_index_mylist.jpg');
   await ev("document.getElementById('m-fbtn').click()"); await sleep(500);

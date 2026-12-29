@@ -110,26 +110,28 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const navInfo = await ev("(function(){var s=document.querySelector('.sitenav');if(!s)return null;" +
     "var links=[].slice.call(s.querySelectorAll('#topnav a')).map(function(a){return {t:a.textContent.trim(),h:a.getAttribute('href'),on:a.classList.contains('on')}});" +
     "return {brand:(s.querySelector('.sbrand')||{}).textContent||'',links:links," +
-    "mode:[].slice.call(s.querySelectorAll('#g-imgmode .btn')).map(function(b){return b.getAttribute('data-mode')+':'+b.classList.contains('on')})," +
-    "reset:!!s.querySelector('#g-reset'),sticky:getComputedStyle(s).position};})()");
+    "mode:[].slice.call(s.querySelectorAll('#g-imgmode .btn')).map(function(b){return b.getAttribute('data-mode')+':'+b.textContent.trim()+':'+b.classList.contains('on')})," +
+    "reset:!!s.querySelector('#g-reset,.resetbtn'),sticky:getComputedStyle(s).position};})()");
   ok('顶部使用通用 .sitenav（sticky，JavDB 品牌）', !!navInfo && navInfo.sticky === 'sticky' && navInfo.brand.replace(/\s/g, '') === 'JavDB', navInfo && (navInfo.brand + ' / ' + navInfo.sticky));
   ok('通用导航 4 个分类 + 年度大赏高亮', !!navInfo && navInfo.links.length === 4 &&
     navInfo.links.map(x => x.h).join(',') === 'index.html?view=collection,index.html?view=mylist,index.html?view=top250,reports2026.html' &&
     navInfo.links[3].on === true,
     navInfo && navInfo.links.map(x => x.t + (x.on ? '*' : '') + '→' + x.h).join(' | '));
-  ok('通用导航带本地图/原始图 + 重置按钮', !!navInfo && navInfo.mode.join(',') === 'local:true,remote:false' && navInfo.reset === true, navInfo && (navInfo.mode.join(',') + ' reset=' + navInfo.reset));
+  ok('通用导航只有「本地 / 联网」切换、无刷新按钮', !!navInfo &&
+    navInfo.mode.join(',') === 'local:本地:true,remote:联网:false' && navInfo.reset === false,
+    navInfo && (navInfo.mode.join(',') + ' reset=' + navInfo.reset));
   ok('原页顶部操作栏 .topbar 已移除', (await ev("!document.querySelector('.topbar') && !document.querySelector('.nav-links') && !document.querySelector('.home-link')")) === true);
   ok('安全模式功能已移除', (await ev("!document.querySelector('#safeToggle') && !document.querySelector('.safe-banner') && typeof window.toggleSafeMode === 'undefined' && typeof window.applySafeMode === 'undefined' && !/safe-mode/.test(document.documentElement.innerHTML)")) === true);
-  /* 图片模式切换：本地图 → 原始图（src 变回远程）→ 本地图（恢复 assets/） */
+  /* 图片模式切换：本地 → 联网（src 变回远程）→ 本地（恢复 assets/） */
   const firstLocal = await ev("(function(){var i=[].slice.call(document.querySelectorAll('main img')).filter(function(x){return /^assets\\//.test(x.getAttribute('src')||'')})[0];return i?i.getAttribute('src'):'';})()");
   await ev("document.querySelector('#g-imgmode .btn[data-mode=remote]').click()");
   await sleep(300);
   const afterRemote = await ev("(function(){var i=[].slice.call(document.querySelectorAll('main img')).filter(function(x){return /^assets\\//.test(x.getAttribute('src')||'')})[0];return {n:[].slice.call(document.querySelectorAll('main img')).filter(function(x){return /^assets\\//.test(x.getAttribute('src')||'')}).length,ls:localStorage.getItem('javdb_img_mode')};})()");
-  ok('切「原始图」：本地图全部换回远程并记住偏好', !!firstLocal && afterRemote.n === 0 && afterRemote.ls === 'remote', '本地图剩余 ' + (afterRemote && afterRemote.n) + '，当前 ' + (afterRemote && afterRemote.ls));
+  ok('切「联网」：本地图全部换回远程并记住偏好', !!firstLocal && afterRemote.n === 0 && afterRemote.ls === 'remote', '本地图剩余 ' + (afterRemote && afterRemote.n) + '，当前 ' + (afterRemote && afterRemote.ls));
   await ev("document.querySelector('#g-imgmode .btn[data-mode=local]').click()");
   await sleep(300);
   const afterLocal = await ev("(function(){return {n:[].slice.call(document.querySelectorAll('main img')).filter(function(x){return /^assets\\//.test(x.getAttribute('src')||'')}).length,ls:localStorage.getItem('javdb_img_mode')};})()");
-  ok('切回「本地图」：恢复 assets/ 并记住偏好', afterLocal.n > 0 && afterLocal.ls === 'local', '本地图 ' + (afterLocal && afterLocal.n) + '，当前 ' + (afterLocal && afterLocal.ls));
+  ok('切回「本地」：恢复 assets/ 并记住偏好', afterLocal.n > 0 && afterLocal.ls === 'local', '本地图 ' + (afterLocal && afterLocal.n) + '，当前 ' + (afterLocal && afterLocal.ls));
 
   /* ---- 本地图落盘与生效 ---- */
   const nLocalImg = await ev("document.querySelectorAll('main img, header img').length");

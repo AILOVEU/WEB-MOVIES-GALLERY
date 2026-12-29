@@ -34,9 +34,7 @@ header{position:sticky;top:46px;z-index:100;background:rgba(14,15,19,.92);backdr
 .sitenav a.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
 .sitenav .imgmode{margin-left:auto;flex:none}
 .sitenav .imgmode .btn{padding:4px 10px;font-size:12px;border-radius:6px}
-.sitenav .resetbtn{margin-left:6px;flex:none;padding:4px 10px;font-size:12px;border-radius:6px;background:transparent;border:1px solid var(--line);color:var(--fg3);cursor:pointer;transition:.15s;white-space:nowrap}
-.sitenav .resetbtn:hover{color:var(--acc);border-color:var(--acc);background:var(--bg2)}
-@media(max-width:560px){.sitenav{padding:0 12px;gap:8px}.sitenav .sbrand{font-size:13px}.sitenav .imgmode .btn{padding:3px 7px;font-size:11px}.sitenav .resetbtn{padding:3px 7px;font-size:11px}}
+@media(max-width:560px){.sitenav{padding:0 12px;gap:8px}.sitenav .sbrand{font-size:13px}.sitenav .imgmode .btn{padding:3px 7px;font-size:11px}}
 .hwrap{max-width:var(--maxw);margin:0 auto;padding:14px 20px}
 /* TOP250 头部：横向排布（原 top250.html 的 .hwrap 是 flex） */
 #view-top250 .hwrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
@@ -280,8 +278,6 @@ h1 small{color:var(--fg2);font-weight:400;font-size:12px;margin-left:8px}
   .sitenav a{padding:4px 10px;font-size:12.5px}
   .sitenav .imgmode{margin-left:6px}
   .sitenav .imgmode .btn{padding:4px 8px;font-size:11px;border-radius:6px}
-  .sitenav .resetbtn{padding:4px 8px;margin-left:4px}
-  .sitenav .resetbtn .rt{display:none}          /* 窄屏只留 ↺ 图标 */
   header{top:44px}
 
   /* ---- 视图头部：一行一件事 ---- */
@@ -360,11 +356,10 @@ h1 small{color:var(--fg2);font-weight:400;font-size:12px;margin-left:8px}
     <a href="#" data-view="top250">TOP250</a>
     <a href="reports2026.html" title="2026 年度影迷大赏：独立第四分类，整页年报 + 内置弹窗">年度大赏</a>
   </div>
-  <div class="tabs imgmode" id="g-imgmode" title="切换图片来源：本地资源 / 原始图源">
-    <button class="btn on" data-mode="local">本地图</button>
-    <button class="btn" data-mode="remote">原始图</button>
+  <div class="tabs imgmode" id="g-imgmode" title="切换图片来源：本地 / 联网">
+    <button class="btn on" data-mode="local">本地</button>
+    <button class="btn" data-mode="remote">联网</button>
   </div>
-  <button class="resetbtn" id="g-reset" title="清空本地保存的视图选中态与图片来源设置，恢复默认并刷新" aria-label="重置"><span class="ri">&#8634;</span><span class="rt">重置</span></button>
 </nav>
 
 <!-- ============ 收藏 ============ -->
@@ -550,12 +545,6 @@ function setImgMode(m){
   syncImgModeBtns(); IMG_MODE_HOOKS.forEach(fn=>fn());
 }
 document.getElementById('g-imgmode').addEventListener('click', e=>{ const b=e.target.closest('.btn'); if(!b) return; setImgMode(b.dataset.mode); });
-/* 一键重置：清空本地偏好（视图选中态 + 图片来源），恢复默认并刷新 */
-document.getElementById('g-reset').addEventListener('click', ()=>{
-  if (!confirm('确定重置？将清空本地保存的视图选中态与图片来源设置，并刷新页面。')) return;
-  try{ localStorage.removeItem(PREF_KEY); localStorage.removeItem(IMG_MODE_KEY); }catch(e){}
-  location.reload();
-});
 /* 偏好持久化：把所有“选中态”统一存到 localStorage，刷新后恢复 */
 const PREF_KEY = 'javdb_prefs';
 function prefGet(){ try{ return JSON.parse(localStorage.getItem(PREF_KEY)||'{}') || {}; }catch(e){ return {}; } }

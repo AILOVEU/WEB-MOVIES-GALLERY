@@ -774,11 +774,10 @@
     <a href="index.html?view=top250">TOP250</a>
     <a href="reports2026.html" class="on" aria-current="page">年度大赏</a>
   </div>
-  <div class="tabs imgmode" id="g-imgmode" title="切换图片来源：本地资源 / 原始图源">
-    <button class="btn on" data-mode="local">本地图</button>
-    <button class="btn" data-mode="remote">原始图</button>
+  <div class="tabs imgmode" id="g-imgmode" title="切换图片来源：本地 / 联网">
+    <button class="btn on" data-mode="local">本地</button>
+    <button class="btn" data-mode="remote">联网</button>
   </div>
-  <button class="resetbtn" id="g-reset" title="清空本地保存的视图选中态与图片来源设置，恢复默认并刷新" aria-label="重置"><span class="ri">&#8634;</span><span class="rt">重置</span></button>
 </nav>
 <!-- ===== /通用站点导航 ===== -->
 
@@ -3120,17 +3119,10 @@ if ("IntersectionObserver" in window) {
 }
 .sitenav .imgmode .btn:hover { color: #e8eaf0; border-color: #6b7385; }
 .sitenav .imgmode .btn.on { background: #e85d3d; color: #fff; border-color: #e85d3d; font-weight: 600; }
-.sitenav .resetbtn {
-  margin-left: 6px; flex: none; padding: 4px 10px; font-size: 12px; border-radius: 6px;
-  background: transparent; border: 1px solid #2a2f3d; color: #6b7385;
-  cursor: pointer; transition: .15s; white-space: nowrap; font-family: inherit;
-}
-.sitenav .resetbtn:hover { color: #e85d3d; border-color: #e85d3d; background: #16181f; }
 @media(max-width:560px) {
   .sitenav { padding: 0 12px; gap: 8px; }
   .sitenav .sbrand { font-size: 13px; }
   .sitenav .imgmode .btn { padding: 3px 7px; font-size: 11px; }
-  .sitenav .resetbtn { padding: 3px 7px; font-size: 11px; }
 }
 @media(max-width:640px) {
   .sitenav { height: 44px; padding: 0 10px; gap: 8px; flex-wrap: nowrap; }
@@ -3144,8 +3136,6 @@ if ("IntersectionObserver" in window) {
   .sitenav a { padding: 4px 10px; font-size: 12.5px; }
   .sitenav .imgmode { margin-left: 6px; }
   .sitenav .imgmode .btn { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
-  .sitenav .resetbtn { padding: 4px 8px; margin-left: 4px; }
-  .sitenav .resetbtn .rt { display: none; }
 }
 
 /* =============================================================
@@ -3330,9 +3320,8 @@ body.rd-lock { overflow: hidden }
 /* =====================================================================
    通用站点导航（reports<年>.html 版）—— 与 index.html 的 .sitenav 同款
    - 链接：收藏/片单/TOP250 → index.html?view=…；年度大赏 → 本页（高亮 on）
-   - 本地图/原始图：读写与 index.html 相同的 localStorage 键 javdb_img_mode，
+   - 本地/联网：读写与 index.html 相同的 localStorage 键 javdb_img_mode，
      按 JAVDB_RPT_PAGE 的 local ↔ 远程映射即时切换页面上的图片（含后续动态渲染）
-   - 重置：清空 javdb_prefs + javdb_img_mode 并刷新（同 index.html）
    由 _script/build/reports_page.py 注入进 reports<年>.html，勿手改产物。
    ===================================================================== */
 (function () {
@@ -3340,7 +3329,6 @@ body.rd-lock { overflow: hidden }
 
   var PAGE = window.JAVDB_RPT_PAGE || {};
   var MODE_KEY = 'javdb_img_mode';
-  var PREF_KEY = 'javdb_prefs';
   var MODE = 'local';
   try { MODE = localStorage.getItem(MODE_KEY) || 'local'; } catch (e) { }
 
@@ -3422,12 +3410,6 @@ body.rd-lock { overflow: hidden }
     if (modeBox) modeBox.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('.btn') : null;
       if (b) setMode(b.getAttribute('data-mode'));
-    });
-    var reset = document.getElementById('g-reset');
-    if (reset) reset.addEventListener('click', function () {
-      if (!confirm('确定重置？将清空本地保存的视图选中态与图片来源设置，并刷新页面。')) return;
-      try { localStorage.removeItem(PREF_KEY); localStorage.removeItem(MODE_KEY); } catch (e) { }
-      location.reload();
     });
   }
 

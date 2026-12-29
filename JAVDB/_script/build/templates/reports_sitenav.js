@@ -1,9 +1,8 @@
 /* =====================================================================
    通用站点导航（reports<年>.html 版）—— 与 index.html 的 .sitenav 同款
    - 链接：收藏/片单/TOP250 → index.html?view=…；年度大赏 → 本页（高亮 on）
-   - 本地图/原始图：读写与 index.html 相同的 localStorage 键 javdb_img_mode，
+   - 本地/联网：读写与 index.html 相同的 localStorage 键 javdb_img_mode，
      按 JAVDB_RPT_PAGE 的 local ↔ 远程映射即时切换页面上的图片（含后续动态渲染）
-   - 重置：清空 javdb_prefs + javdb_img_mode 并刷新（同 index.html）
    由 _script/build/reports_page.py 注入进 reports<年>.html，勿手改产物。
    ===================================================================== */
 (function () {
@@ -11,7 +10,6 @@
 
   var PAGE = window.JAVDB_RPT_PAGE || {};
   var MODE_KEY = 'javdb_img_mode';
-  var PREF_KEY = 'javdb_prefs';
   var MODE = 'local';
   try { MODE = localStorage.getItem(MODE_KEY) || 'local'; } catch (e) { }
 
@@ -93,12 +91,6 @@
     if (modeBox) modeBox.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('.btn') : null;
       if (b) setMode(b.getAttribute('data-mode'));
-    });
-    var reset = document.getElementById('g-reset');
-    if (reset) reset.addEventListener('click', function () {
-      if (!confirm('确定重置？将清空本地保存的视图选中态与图片来源设置，并刷新页面。')) return;
-      try { localStorage.removeItem(PREF_KEY); localStorage.removeItem(MODE_KEY); } catch (e) { }
-      location.reload();
     });
   }
 

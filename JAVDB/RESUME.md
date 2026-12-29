@@ -503,9 +503,9 @@ node _script/verify/reports_modal_check.js                     # CDP 端到端�
      持久化、相关 media 规则），`strip_chrome()` 找不到这些锚点会直接报错拒绝生成；
   3. `<body>` 最前注入**通用站点导航 `.sitenav`**（与 `index.html` 同款，模板 `templates/reports_sitenav.{html,css,js}`）：
      `收藏/片单/TOP250` 指向 `index.html?view=collection|mylist|top250`（index 底部支持 `?view=` 直开对应视图），
-     `年度大赏` 指向 `reports<年>.html` 并高亮；「本地图/原始图」读写与 index 相同的 `javdb_img_mode`，
-     按 `JAVDB_RPT_PAGE` 的 local↔远程映射即时对调页面所有 `<img>`（MutationObserver 覆盖 JS 动态渲染与弹窗）；
-     「重置」清 `javdb_prefs` + `javdb_img_mode` 后刷新（同 index.html）。
+     `年度大赏` 指向 `reports<年>.html` 并高亮；「本地 / 联网」切换读写与 index 相同的 `javdb_img_mode`，
+     按 `JAVDB_RPT_PAGE` 的 local↔远程映射即时对调页面所有 `<img>`（MutationObserver 覆盖 JS 动态渲染与弹窗）。
+     右侧「↺ 刷新/重置」按钮已按用户要求删除（2026-12-29），index 与年报页两边同步。
      ⚠ 年报页的 `:root` 变量（`--bg/--gold/…`）与 index 不同名，导航 CSS 颜色写死，不吃原页变量；
   4. `href="/"` → `index.html`（页脚返回主站/回顶）；favicon 改绝对地址；
   5. `/makers/ /video_codes/ /series/ /lists/` → `https://javdb586.com/...` 绝对地址（**不在弹窗范围，保持跳站外**）；
@@ -537,7 +537,7 @@ node _script/verify/reports_modal_check.js                     # CDP 端到端�
   三视图头部按「一行一件事」重排、筛选 chips 横滑、弹层贴边；`reports2026.html` 用原页自带 1100/820/520 响应式 +
   弹窗层断点。体检：`node _script/verify/mobile_check.js [宽] [高]`（默认 390x844，手机断言；传 1280 800 跑桌面档）。
 - 验收基线（2026-12-29 三次）：`reports_modal_check.js` **49 项全过**；荣誉墙 5 张、片池卡片 20 张、女优锚点 52、
-  影片锚点 93（静态 73 + JS 20）；通用 `.sitenav`、4 分类链接、本地图↔原始图切换、`.topbar`/安全模式已移除；
+  影片锚点 93（静态 73 + JS 20）；通用 `.sitenav`、4 分类链接、本地↔联网切换、无刷新按钮、`.topbar`/安全模式已移除；
   赛道切换 / 可播筛选 / 6 个区块锚点 均不受影响；截图在 `_logs/shots/rdv_*.png`。
 - **封面 / 女优照片落本地**（2026-12-29 补）：原页用的是 `c0.jdbstatic.com` 远程图，断网就是白块，
   所以加了 `_script/build/reports_assets.py`，把年报这批图落到**全站同一套目录**里：
