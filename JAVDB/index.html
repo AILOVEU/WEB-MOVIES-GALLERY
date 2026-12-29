@@ -295,11 +295,9 @@ h1 small{color:var(--fg2);font-weight:400;font-size:12px;margin-left:8px}
   .searchbox{flex:1 1 100%;min-width:0}
   .searchbox input{padding:8px 30px;font-size:13px}
 
-  /* TOP250：标题独占一行 → 榜单切换横滑 → 搜索+只看LTX → 变体/快照横滑 */
+  /* TOP250：标题独占一行 → 搜索+只看LTX → 变体/快照横滑
+     （榜单切换已移除：2026 年度大赏是顶部导航的独立第四分类，不在 TOP250 里再分一层） */
   #view-top250 h1{width:100%;font-size:18px;white-space:normal;line-height:1.25}
-  #t-catsel{flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-  #t-catsel::-webkit-scrollbar{display:none}
-  #t-pagebtn{flex:none;padding:7px 10px;font-size:12px}
   #t-q{flex:1 1 auto;min-width:0;padding:8px 12px;font-size:13px}
   #t-ltxbtn{flex:none}
   .vrow{width:100%;flex-wrap:nowrap;overflow-x:auto;gap:8px;scrollbar-width:none;padding-bottom:2px}
@@ -360,7 +358,7 @@ h1 small{color:var(--fg2);font-weight:400;font-size:12px;margin-left:8px}
     <a href="#" data-view="collection">收藏</a>
     <a href="#" data-view="mylist" class="on">片单</a>
     <a href="#" data-view="top250">TOP250</a>
-    <a href="reports2026.html" title="2026 年度影迷大赏（原页克隆 + 内置弹窗）">年度大赏</a>
+    <a href="reports2026.html" title="2026 年度影迷大赏：独立第四分类，整页年报 + 内置弹窗">年度大赏</a>
   </div>
   <div class="tabs imgmode" id="g-imgmode" title="切换图片来源：本地资源 / 原始图源">
     <button class="btn on" data-mode="local">本地图</button>
@@ -478,8 +476,6 @@ h1 small{color:var(--fg2);font-weight:400;font-size:12px;margin-left:8px}
 <header>
   <div class="hwrap">
     <h1 id="t-title">TOP250</h1>
-    <div class="sorts" id="t-catsel" title="榜单切换"></div>
-    <a class="btn" id="t-pagebtn" href="reports2026.html" style="display:none" title="原页版：荣誉墙 / 女神榜 / 时间轴 / 厂牌榜，点影片与女优走内置弹窗">原页版 &#8599;</a>
     <input id="t-q" type="search" placeholder="搜索番号 / 标题…">
     <button class="btn" id="t-ltxbtn" title="只看磁力含 LTX 标签的影片">只看LTX</button>
     <div class="vrow">
@@ -914,19 +910,25 @@ window.addEventListener('scroll', ()=>{ backtop.style.display = window.scrollY>5
    视图三：TOP250（含快照版本切换）
    =================================================================== */
 (function(){
+  /* 视图三只负责 TOP250 本身。
+     2026 年度大赏已从「TOP250 的子标签」升级为顶部导航的独立第四分类（reports2026.html），
+     所以这里把 JAVDB_RANKINGS 里除 top250 以外的榜单键全部剔除，不再渲染二级切换条。 */
   let RANKS = window.JAVDB_RANKINGS || { top250: { name:'TOP250', variants:{ all:{ name:'全部', updated:'', items:[] } } } };
-  const CATS = Object.keys(RANKS);
+  function pruneRanks(){
+    Object.keys(RANKS).forEach(k => { if (k !== 'top250') delete RANKS[k]; });
+    if (!RANKS.top250) RANKS.top250 = { name:'TOP250', variants:{ all:{ name:'全部', updated:'', items:[] } } };
+  }
+  pruneRanks();
   const P = prefGet().top250 || {};
-  let cat = CATS.includes(P.cat) ? P.cat : (CATS.includes('top250') ? 'top250' : CATS[0]);
   let variant=P.variant||'all', sort=P.sort||'rank', onlyLtx=!!P.onlyLtx, page=1; const PAGE_SIZE=100;
   const VERS = window.JAVDB_TOP250_VERSIONS || { active:null, versions:[] };
   let loadedVer = (P.ver && (VERS.versions||[]).some(v=>v.id===P.ver)) ? P.ver : VERS.active;
   const grid=document.getElementById('t-grid'), pagerEl=document.getElementById('t-pager'), emptyEl=document.getElementById('t-empty'),
         cntEl=document.getElementById('t-cnt'), qEl=document.getElementById('t-q'), verEl=document.getElementById('t-versel'), selEl=document.getElementById('t-vsel'),
-        catselEl=document.getElementById('t-catsel'), ttlEl=document.getElementById('t-title');
+        ttlEl=document.getElementById('t-title');
   const EXT = window.JAVDB_EXT_MOVIES || {};
   const esc2 = esc;
-  const curCat = () => RANKS[cat] || { variants:{} };
+  const curCat = () => RANKS.top250 || { variants:{} };
   const curVar = () => curCat().variants[variant] || Object.values(curCat().variants)[0] || { items:[] };
   const curItems = () => curVar().items || [];
   const resolve = it => Object.assign({}, MOVIES[it.code] || EXT[it.code] || { code:it.code, title:it.code, url:'https://javdb.com/search?q='+encodeURIComponent(it.code) }, { rank:it.rank });
@@ -941,22 +943,11 @@ window.addEventListener('scroll', ()=>{ backtop.style.display = window.scrollY>5
     selEl.innerHTML=keys.map(k=>`<button class="sbtn${k===variant?' on':''}" data-v="${esc2(k)}">${esc2(vs[k].name||k)}</button>`).join('');
   }
   selEl.addEventListener('click', e=>{ const b=e.target.closest('.sbtn'); if(!b) return; variant=b.dataset.v; selEl.querySelectorAll('.sbtn').forEach(x=>x.classList.toggle('on',x===b)); page=1; render(); tSave(); });
-  function renderCatSel(){
-    if (CATS.length<=1){ catselEl.style.display='none'; return; }
-    catselEl.style.display='';
-    catselEl.innerHTML=CATS.map(k=>`<button class="sbtn${k===cat?' on':''}" data-c="${esc2(k)}">${esc2((RANKS[k]&&RANKS[k].name)||k)}</button>`).join('');
-    if(ttlEl) ttlEl.textContent=(RANKS[cat]&&RANKS[cat].name)||'TOP250';
-    verEl.parentElement && (verEl.parentElement.style.display = cat==='top250' ? '' : 'none');
-    const pg=document.getElementById('t-pagebtn');
-    if (pg) pg.style.display = cat.indexOf('reports')===0 ? '' : 'none';
+  function renderHead(){
+    if(ttlEl) ttlEl.textContent=(RANKS.top250&&RANKS.top250.name)||'TOP250';
+    verEl.parentElement && (verEl.parentElement.style.display = '');
   }
-  catselEl.addEventListener('click', e=>{
-    const b=e.target.closest('.sbtn'); if(!b||b.dataset.c===cat) return;
-    const go=()=>{ cat=b.dataset.c; variant='all'; page=1; renderCatSel(); renderVariantSel(); renderVerSel(); render(); tSave(); };
-    if (cat==='top250' && loadedVer && loadedVer!==VERS.active) loadVersion(VERS.active, go); else go();
-  });
   function renderVerSel(){
-    if (cat!=='top250'){ verEl.style.display='none'; return; }
     if (!VERS.versions || VERS.versions.length<=1){ verEl.style.display='none'; return; }
     verEl.style.display='';
     verEl.innerHTML=VERS.versions.map(v=>{ const s=v.summary||{}; const lab=`${v.id}  (${v.updated_label||''} · +${s.added||0}/-${s.dropped||0}/~${s.shifted||0})${v.id===VERS.active?' 〔当前〕':''}`; return `<option value="${esc2(v.id)}"${v.id===loadedVer?' selected':''}>${esc2(lab)}</option>`; }).join('');
@@ -964,7 +955,7 @@ window.addEventListener('scroll', ()=>{ backtop.style.display = window.scrollY>5
   function loadVersion(id,done){
     const sc=document.createElement('script');
     sc.src='data/top250_versions/'+id+'.js?v='+encodeURIComponent(id);
-    sc.onload=()=>{ const F=window.__REPORTS_FIX||{}; for(const k in F){ if(!window.JAVDB_RANKINGS[k]) window.JAVDB_RANKINGS[k]=F[k]; } RANKS=window.JAVDB_RANKINGS; CATS.length=0; CATS.push.apply(CATS,Object.keys(RANKS)); renderCatSel(); renderVariantSel(); page=1; render(); if(done) done(); };
+    sc.onload=()=>{ RANKS=window.JAVDB_RANKINGS; pruneRanks(); renderHead(); renderVariantSel(); page=1; render(); if(done) done(); };
     sc.onerror=()=>{ alert('加载版本失败：'+id); if(done) done(); };
     document.head.appendChild(sc);
   }
@@ -1008,11 +999,11 @@ window.addEventListener('scroll', ()=>{ backtop.style.display = window.scrollY>5
   document.querySelectorAll('#t-sortwrap .btn[data-s]').forEach(b=>b.addEventListener('click',()=>{ document.querySelectorAll('#t-sortwrap .btn[data-s]').forEach(x=>x.classList.remove('on')); b.classList.add('on'); sort=b.dataset.s; page=1; render(); tSave(); }));
   document.getElementById('t-ltxbtn').addEventListener('click', e=>{ onlyLtx=!onlyLtx; e.currentTarget.classList.toggle('on',onlyLtx); page=1; render(); tSave(); });
   grid.addEventListener('click', e=>{ const el=e.target.closest('.card'); if(!el) return; const it=curItems().find(x=>x.code===el.dataset.code); if(it) openModal(resolve(it)); });
-  function tSave(){ prefSet({top250:{ cat, variant, sort, onlyLtx, q:qEl.value, ver:loadedVer }}); }
+  function tSave(){ prefSet({top250:{ variant, sort, onlyLtx, q:qEl.value, ver:loadedVer }}); }
   document.querySelectorAll('#t-sortwrap .btn[data-s]').forEach(x=>x.classList.toggle('on', x.dataset.s===sort));
   document.getElementById('t-ltxbtn').classList.toggle('on', onlyLtx);
   if(P.q){ qEl.value=P.q; }
-  renderCatSel(); renderVariantSel(); renderVerSel(); syncImgModeBtns(); render();
+  renderHead(); renderVariantSel(); renderVerSel(); syncImgModeBtns(); render();
   if(loadedVer && loadedVer!==VERS.active){ loadVersion(loadedVer, ()=>{ renderVariantSel(); renderVerSel(); page=1; render(); }); }
 })();
 

@@ -463,7 +463,10 @@ $py='python'; $w='<工程根>/script'   # 在本机：d:/workspace/z_WEB-MOVIES-
 把 7 个影视榜单（有码/无码/欧美/FC2 TOP5 + 最受期待/可播热播/经典翻红 TOP10）并入 **TOP250 视图**：
 
 - 数据结构复用 `window.JAVDB_RANKINGS`，cat key=`reports<年份>`，7 榜单=variants（前端 `t-vsel` 按钮组自动出现）。
-- 顶部新增 `#t-catsel` 标签按钮（TOP250 ⇄ 年度大赏），偏好随 `pref.top250.cat` 持久；切到年度榜时快照下拉隐藏。
+- ~~顶部新增 `#t-catsel` 标签按钮（TOP250 ⇄ 年度大赏）~~ —— **2026-12-29 已按用户要求撤掉**：
+  年度大赏升级为顶部导航的**独立第四分类**（直链 `reports2026.html`），TOP250 视图只保留 TOP250 本身，
+  不再有二级榜单切换条 / `#t-pagebtn`「原页版」按钮。`index.html` 里 `pruneRanks()` 会把 `JAVDB_RANKINGS`
+  非 `top250` 的键剔除（含切快照后重载），旧偏好里的 `pref.top250.cat` 直接忽略。
 - `resolve` 兜底链：`MOVIES[code] → JAVDB_EXT_MOVIES[code] → 远程搜索壳`。**EXT 是给本地缺库番号的补充**：
   JavBus 详情页封面（`javbus_magnet.fetch_detail` 2026-12-28 起返回 cover/title）优先，
   取不到退回年报页 jdbstatic 缩略图；`c0.jdbstatic.com` 已在 OpenCode 图片白名单。
@@ -516,8 +519,11 @@ node _script/verify/reports_modal_check.js                     # CDP 端到端�
 - **首屏零额外开销**：`movies.js`(19MB)/`ltx.js`/`actors.js`/`want`/`watched` 是**首次开弹窗才注入**的，
   页面加载与原页完全一致；`reports<年份>_page.js` 与 `reports<年份>.js` 很小，正常 `<script src>`。
 - 数据没到位时弹窗先渲染骨架（`.rd-skel`），磁力/剧照分桶回来后**只替换对应区块**，不重绘整窗（免得打断播放）。
-- 入口：`index.html` 顶部导航新增「年度大赏」直链；TOP250 视图选到 `reports*` 榜单时多一个「原页版 ↗」按钮。
+- 入口：`index.html` 顶部导航「年度大赏」= 独立第四分类直链（2026-12-29 起；原先 TOP250 内的二级切换条与「原页版 ↗」按钮已删）。
   ⚠ `#topnav` 的切换脚本已加 `if(!a.dataset.view) return;`，否则直链会被 preventDefault 吃掉。
+- 手机端（2026-12-29）：`index.html` 加 `@media(max-width:640px)` 布局重排——导航单行横滑不再折行压住视图头部、
+  三视图头部按「一行一件事」重排、筛选 chips 横滑、弹层贴边；`reports2026.html` 用原页自带 1100/820/520 响应式 +
+  弹窗层断点。体检：`node _script/verify/mobile_check.js [宽] [高]`（默认 390x844，手机断言；传 1280 800 跑桌面档）。
 - 验收基线（2026-12-29）：32 项断言全过；荣誉墙 5 张、片池卡片 20 张、女优锚点 52、影片锚点 93（静态 73 + JS 20）；
   安全模式 / 赛道切换 / 可播筛选 / 锚点导航 均不受影响；截图在 `_logs/shots/rdv_*.png`。
 - **封面 / 女优照片落本地**（2026-12-29 补）：原页用的是 `c0.jdbstatic.com` 远程图，断网就是白块，

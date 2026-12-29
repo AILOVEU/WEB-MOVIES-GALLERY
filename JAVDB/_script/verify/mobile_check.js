@@ -30,9 +30,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 /* 一次 evaluate 拿全套几何体检数据 */
 const AUDIT = `(function(){
   var vw = window.innerWidth, out = {vw:vw, overflow:[], overlap:[], tall:[]};
+  /* 自身或任一祖先可横向滚动（overflow-x:auto/scroll）的，越界不算溢出 */
+  function scrollable(el){
+    for (var n = el; n && n !== document.body; n = n.parentElement) {
+      var ox = getComputedStyle(n).overflowX;
+      if (ox === 'auto' || ox === 'scroll') return true;
+    }
+    return false;
+  }
   [].slice.call(document.querySelectorAll('body *')).forEach(function(el){
     var r = el.getBoundingClientRect();
-    if (r.width && r.right > vw + 1 && getComputedStyle(el).overflowX !== 'auto' && getComputedStyle(el).overflowX !== 'scroll') {
+    if (r.width && r.right > vw + 1 && !scrollable(el)) {
       var p = el.parentElement, pr = p ? p.getBoundingClientRect() : null;
       if (pr && pr.right <= vw + 1) out.overflow.push((el.className||el.tagName)+' right='+Math.round(r.right));
     }
@@ -112,9 +120,16 @@ const AUDIT = `(function(){
   await ev("document.getElementById('topnav').querySelector('[data-view=collection]').click()"); await sleep(900);
   await audit('index/收藏'); await shot('mob_03_index_collection.jpg');
   await ev("document.getElementById('topnav').querySelector('[data-view=top250]').click()"); await sleep(900);
-  const aT = await audit('index/TOP250'); await shot('mob_04_index_top250.jpg');
-  await ev("(function(){var b=document.querySelector('#t-catsel .sbtn[data-c=reports2026]');if(b)b.click();})()"); await sleep(900);
-  await audit('index/年度大赏榜'); await shot('mob_05_index_reports.jpg');
+  await audit('index/TOP250'); await shot('mob_04_index_top250.jpg');
+  /* 年度大赏已是导航的独立第四分类：TOP250 里不该再有二级切换条 */
+  const noCatBar = await ev("(function(){return !document.getElementById('t-catsel') && !document.getElementById('t-pagebtn');})()");
+  ok('index/TOP250：没有二级榜单切换条', noCatBar === true, noCatBar ? '已移除' : '仍存在');
+  const navHref = await ev("(function(){var a=[].slice.call(document.querySelectorAll('#topnav a')).filter(function(x){return x.textContent.indexOf('年度大赏')>=0})[0];return a?a.getAttribute('href'):'';})()");
+  ok('导航「年度大赏」独立指向年报页', navHref === 'reports2026.html', navHref);
+  const tRows = await ev("(function(){var h=document.querySelector('#view-top250 .hwrap');return Math.round(h.getBoundingClientRect().height);})()");
+  const tLim = W <= 640 ? 190 : 240;
+  ok('index/TOP250：头部高度收敛', tRows > 0 && tRows < tLim, tRows + 'px (阈值 ' + tLim + ')');
+  await shot('mob_05_index_top250_head.jpg');
   await ev("(function(){var c=document.querySelector('#t-grid .card');if(c)c.click();})()"); await sleep(6000);
   const mm = await ev("(function(){var m=document.querySelector('.modal');if(!m)return 'no-modal';var r=m.getBoundingClientRect();return Math.round(r.width)+'x'+Math.round(r.height)+' top='+Math.round(r.top);})()");
   ok('index：影片弹层适配窄屏', mm !== 'no-modal' && Number(mm.split('x')[0]) <= W, mm);
@@ -132,13 +147,14 @@ const AUDIT = `(function(){
     return JSON.stringify(o);
   })()`));
   ok('年报页：无横向溢出', rp.scrollW <= rp.vw + 1, 'scrollW ' + rp.scrollW + ' / vw ' + rp.vw);
-  ok('年报页：网格已降列', /crowns-grid:2列/.test(rp.wide.join(',')), rp.wide.slice(0, 6).join(' '));
+  const expectCols = W <= 640 ? /crowns-grid:2列/ : /crowns-grid:5列/;
+  ok('年报页：网格列数符合视口档位', expectCols.test(rp.wide.join(',')), rp.wide.slice(0, 6).join(' '));
   await shot('mob_07_reports_top.jpg');
   await ev("document.querySelector('a[href=\"/v/nK7zbV\"]').click()");
   for (let i = 0; i < 60 && !(await ev("!!document.querySelector('#rdStage .rd-title')")); i++) await sleep(500);
   const rm = JSON.parse(await ev("(function(){var m=document.querySelector('#rdStage .rd-modal');var t=document.querySelector('#rdStage .rd-top');var cs=getComputedStyle(t);var r=m.getBoundingClientRect();return JSON.stringify({w:Math.round(r.width),stack:cs.gridTemplateColumns.split(' ').length===1,over:r.right>window.innerWidth+1});})()"));
   ok('年报页：弹窗宽度不溢出', !rm.over && rm.w <= W, JSON.stringify(rm));
-  ok('年报页：弹窗头部窄屏改堆叠', rm.stack === true, 'grid 列数=1: ' + rm.stack);
+  ok(W <= 640 ? '年报页：弹窗头部窄屏改堆叠' : '年报页：弹窗头部桌面保持左右分栏', rm.stack === (W <= 640), 'grid 列数=1: ' + rm.stack);
   await shot('mob_08_reports_modal.jpg');
   await ev("document.querySelector('#rdStage .rd-x').click()"); await sleep(400);
   await ev("document.querySelector('a[href=\"/actors/RdEb4\"]').click()");
