@@ -122,25 +122,37 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     navInfo && (navInfo.mode.join(',') + ' reset=' + navInfo.reset));
   ok('原页顶部操作栏 .topbar 已移除', (await ev("!document.querySelector('.topbar') && !document.querySelector('.nav-links') && !document.querySelector('.home-link')")) === true);
   ok('安全模式功能已移除', (await ev("!document.querySelector('#safeToggle') && !document.querySelector('.safe-banner') && typeof window.toggleSafeMode === 'undefined' && typeof window.applySafeMode === 'undefined' && !/safe-mode/.test(document.documentElement.innerHTML)")) === true);
-  /* 图片模式切换：本地 → 联网（src 变回远程）→ 本地（恢复 assets/） */
+  /* 图片模式切换：本地 → 联网（src 变回远程）→ 本地（恢复 assets/ 或占位图） */
+  const imgStatExpr = "(function(){var a=[].slice.call(document.querySelectorAll('img'));return {total:a.length," +
+    "http:a.filter(function(i){return /^https?:/i.test(i.getAttribute('src')||'')}).length," +
+    "assets:a.filter(function(i){return /^assets\\//.test(i.getAttribute('src')||'')}).length," +
+    "ph:a.filter(function(i){return /^data\\/site\\/ph_/.test(i.getAttribute('src')||'')}).length};})()";
+  const localInit = await ev(imgStatExpr);
+  ok('本地模式：页面无任何远程 src（本地图 + 占位图）', localInit.http === 0 && localInit.assets > 0 && localInit.ph > 0,
+    '既有 ' + localInit.total + ' 张：assets ' + localInit.assets + ' / 占位 ' + localInit.ph + ' / 远程 ' + localInit.http);
   const firstLocal = await ev("(function(){var i=[].slice.call(document.querySelectorAll('main img')).filter(function(x){return /^assets\\//.test(x.getAttribute('src')||'')})[0];return i?i.getAttribute('src'):'';})()");
   await ev("document.querySelector('#g-imgmode .btn[data-mode=remote]').click()");
-  await sleep(300);
-  const afterRemote = await ev("(function(){var i=[].slice.call(document.querySelectorAll('main img')).filter(function(x){return /^assets\\//.test(x.getAttribute('src')||'')})[0];return {n:[].slice.call(document.querySelectorAll('main img')).filter(function(x){return /^assets\\//.test(x.getAttribute('src')||'')}).length,ls:localStorage.getItem('javdb_img_mode')};})()");
-  ok('切「联网」：本地图全部换回远程并记住偏好', !!firstLocal && afterRemote.n === 0 && afterRemote.ls === 'remote', '本地图剩余 ' + (afterRemote && afterRemote.n) + '，当前 ' + (afterRemote && afterRemote.ls));
+  await sleep(400);
+  const afterRemote = await ev("(function(){var s=" + imgStatExpr + ";s.ls=localStorage.getItem('javdb_img_mode');return s;})()");
+  ok('切「联网」：全部换回远程（含占位图）、不再用本地/占位图，并记住偏好',
+    !!firstLocal && afterRemote.assets === 0 && afterRemote.ph === 0 && afterRemote.http > 0 && afterRemote.ls === 'remote',
+    'assets ' + afterRemote.assets + ' / 占位 ' + afterRemote.ph + ' / 远程 ' + afterRemote.http + '，当前 ' + afterRemote.ls);
   await ev("document.querySelector('#g-imgmode .btn[data-mode=local]').click()");
-  await sleep(300);
-  const afterLocal = await ev("(function(){return {n:[].slice.call(document.querySelectorAll('main img')).filter(function(x){return /^assets\\//.test(x.getAttribute('src')||'')}).length,ls:localStorage.getItem('javdb_img_mode')};})()");
-  ok('切回「本地」：恢复 assets/ 并记住偏好', afterLocal.n > 0 && afterLocal.ls === 'local', '本地图 ' + (afterLocal && afterLocal.n) + '，当前 ' + (afterLocal && afterLocal.ls));
+  await sleep(400);
+  const afterLocal = await ev("(function(){var s=" + imgStatExpr + ";s.ls=localStorage.getItem('javdb_img_mode');return s;})()");
+  ok('切回「本地」：恢复 assets/ 本地图 + 占位图、远程归零并记住偏好',
+    afterLocal.assets > 0 && afterLocal.ph > 0 && afterLocal.http === 0 && afterLocal.ls === 'local',
+    'assets ' + afterLocal.assets + ' / 占位 ' + afterLocal.ph + ' / 远程 ' + afterLocal.http + '，当前 ' + afterLocal.ls);
 
   /* ---- 本地图落盘与生效 ---- */
   const nLocalImg = await ev("document.querySelectorAll('main img, header img').length");
   const nLocalSrc = await ev("[].filter.call(document.querySelectorAll('main img, header img'),function(i){return /^assets\\//.test(i.getAttribute('src')||'')}).length");
   ok('静态区 <img> 已指向 assets/ 本地图', nLocalSrc > 0, nLocalSrc + ' / ' + nLocalImg + ' 张');
-  const nRemote = await ev("[].filter.call(document.querySelectorAll('main img'),function(i){return /^https:\\/\\/c0\\./.test(i.getAttribute('src')||'')}).length");
-  ok('未落盘的仍走远程（不闪断图）', nRemote >= 0, '远程 ' + nRemote + ' 张（清单登记但目录已搬走的那批）');
-  const mbtLocal = await ev("(function(){var n=0,t=0;Object.keys(window.JAVDB_RPT_MOVIES).forEach(function(k){(window.JAVDB_RPT_MOVIES[k]||[]).forEach(function(v){t++;if(/^assets\\//.test(v.cover_url||''))n++;});});return n+'/'+t;})()");
-  ok('片池 cover_url 也已本地化（JS 渲染的卡片同样走本地图）', /^[1-9]/.test(mbtLocal), mbtLocal);
+  const nPh = await ev("[].filter.call(document.querySelectorAll('main img, header img'),function(i){return /^data\\/site\\/ph_/.test(i.getAttribute('src')||'')}).length");
+  ok('未落盘的显示占位图（本地模式不请求远程）', nPh > 0 && (await ev("[].filter.call(document.querySelectorAll('main img'),function(i){return /^https?:/i.test(i.getAttribute('src')||'')}).length")) === 0,
+    '占位 ' + nPh + ' 张');
+  const mbtLocal = await ev("(function(){var n=0,h=0,t=0;Object.keys(window.JAVDB_RPT_MOVIES).forEach(function(k){(window.JAVDB_RPT_MOVIES[k]||[]).forEach(function(v){t++;if(/^assets\\//.test(v.cover_local||''))n++;else if(/^data\\/site\\/ph_/.test(v.cover_local||''))h++;});});return n+'/'+h+'/'+t;})()");
+  ok('片池 cover_local 已本地化/占位化（JS 渲染的卡片同样不联网）', /^[1-9]/.test(mbtLocal) && mbtLocal.split('/')[1] !== '0', '本地/占位/总 ' + mbtLocal);
   const loaded = await ev("(function(){var a=[].slice.call(document.querySelectorAll('main img')).filter(function(i){return /^assets\\//.test(i.getAttribute('src')||'')}).slice(0,12);return a.filter(function(i){return i.naturalWidth>0}).length+'/'+a.length;})()");
   ok('本地图真的解码成功（naturalWidth>0）', loaded.split('/')[1] !== '0' && Number(loaded.split('/')[0]) > 0, loaded);
   const avLocal = await ev("(function(){var p=window.JAVDB_RPT_PAGE.actors,n=0;Object.keys(p).forEach(function(k){if(p[k].avatar_local)n++;});return n+'/'+Object.keys(p).length;})()");
@@ -170,8 +182,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const smpN = await ev("document.querySelectorAll('#rdStage .rd-smp-g img').length");
   const smpDone = await ev("!document.querySelector('#rdStage .rd-smp-body .rd-skel')");
   ok('剧照分区渲染完成（有图或明确无记录）', smpDone, smpN + ' 张' + (smpN ? '' : ' / ' + await ev("(function(){var b=document.querySelector('#rdStage .rd-smp-body');return b?b.textContent.trim().slice(0,30):''})()")));
+  await waitNode("(function(){var i=document.querySelector('#rdStage .rd-cover img');return i&&i.naturalWidth>0})()", 40, 200);
   const mCover = await ev("(function(){var i=document.querySelector('#rdStage .rd-cover img');return i?((i.getAttribute('src')||'')+'|'+(i.naturalWidth||0)):''})()");
-  ok('影片弹窗封面出图（本地缺失时自动回退远程）', Number(mCover.split('|')[1] || 0) > 0, mCover);
+  ok('影片弹窗封面严格本地：缺本地图时显示占位图（不加载远程）',
+    !/^https?:/i.test(mCover.split('|')[0]) && Number(mCover.split('|')[1] || 0) > 0, mCover);
   /* ---- 回归：封面右上角不该再有「复制番号」压着关闭按钮 ---- */
   const noDl = await ev("(function(){var s=document.querySelector('#rdStage');return !s.querySelector('.rd-dl') && s.textContent.indexOf('复制番号') < 0;})()");
   ok('无「复制番号」按钮', noDl === true, noDl ? '已移除' : '仍在');
@@ -204,8 +218,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const a2 = await ev("(function(){var s=document.querySelector('#rdStage');return {n:(s.querySelector('.rd-actor-name')||{}).textContent||'',w:s.querySelectorAll('.rd-work').length,g:(s.querySelector('.rd-actor-sub')||{}).textContent||''};})()");
   ok('直接点女优锚点 → 弹窗', a2.n.indexOf('彩月') >= 0, a2.n + ' · ' + a2.g.slice(0, 26));
   ok('演员本地库作品聚合', a2.w > 5, a2.w + ' 部');
+  await waitNode("(function(){var i=document.querySelector('#rdStage .rd-ava');return i&&i.naturalWidth>0})()", 40, 200);
   const aCover = await ev("(function(){var i=document.querySelector('#rdStage .rd-ava');return i?((i.getAttribute('src')||'')+'|'+i.naturalWidth):''})()");
-  ok('女优头像走本地/回退链且已解码', Number((aCover.split('|')[1] || '0')) > 0, aCover);
+  ok('女优头像严格本地（本地/占位图）且已解码', !/^https?:/i.test(aCover.split('|')[0]) && Number((aCover.split('|')[1] || '0')) > 0, aCover);
   await ev("(function(){var w=document.querySelector('#rdStage .rd-work');if(w)w.scrollIntoView({block:'center'});})()");
   await waitNode("(function(){var a=[].slice.call(document.querySelectorAll('#rdStage .rd-work-i img'));return a.filter(function(i){return i.naturalWidth>0}).length>=3})()", 40, 500);
   const wShot = await ev("(function(){var a=[].slice.call(document.querySelectorAll('#rdStage .rd-work-i img'));var n=a.filter(function(i){return (i.getAttribute('src')||'').indexOf('assets/')===0}).length;var d=a.filter(function(i){return i.naturalWidth>0}).length;return n+'/'+a.length+' 本地, '+d+'/'+a.length+' 出图';})()");
@@ -213,6 +228,27 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await shot('rdv_04_actor_direct.png');
   await ev("document.querySelector('#rdStage .rd-x').click()");
   await sleep(400);
+
+  /* ---- 联网模式弹窗：封面/头像/作品图走远程 ---- */
+  await ev("document.querySelector('#g-imgmode .btn[data-mode=remote]').click()");
+  await sleep(300);
+  await ev("window.JAVDB_RPT_MODAL.open('movie',{hash:'nK7zbV'})");
+  await waitNode("!!document.querySelector('#rdStage .rd-title')", 40, 500);
+  const mCoverR = await ev("(function(){var i=document.querySelector('#rdStage .rd-cover img');return i?(i.getAttribute('src')||''):''})()");
+  ok('联网模式影片弹窗封面走远程', /^https?:/i.test(mCoverR), mCoverR);
+  await ev("document.querySelector('#rdStage .rd-x').click()");
+  await sleep(300);
+  await ev("window.JAVDB_RPT_MODAL.open('actor',{id:'RdEb4'})");
+  await waitNode("!!document.querySelector('#rdStage .rd-actor-name')", 40, 500);
+  const aCoverR = await ev("(function(){var i=document.querySelector('#rdStage .rd-ava');return i?(i.getAttribute('src')||''):''})()");
+  ok('联网模式女优弹窗头像走远程', /^https?:/i.test(aCoverR), aCoverR);
+  await ev("document.querySelector('#rdStage .rd-x').click()");
+  await sleep(300);
+  await ev("document.querySelector('#g-imgmode .btn[data-mode=local]').click()");
+  await sleep(300);
+  const backLocal = await ev(imgStatExpr);
+  ok('弹窗验证后切回本地：页面远程 src 归零', backLocal.http === 0 && backLocal.assets > 0 && backLocal.ph > 0,
+    'assets ' + backLocal.assets + ' / 占位 ' + backLocal.ph + ' / 远程 ' + backLocal.http);
 
   /* ---- JS 渲染的 gallery 卡片 ---- */
   await ev("(function(){var a=document.querySelector('.movie-card');if(a)a.click();})()");
@@ -243,6 +279,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const locAva = await ev("(function(){var p=window.JAVDB_RPT_PAGE.actors;for(var i in p){if(p[i].avatar_local&&p[i].avatar_local.indexOf('assets/avatars/')===0)return i;}return '';})()");
   await ev("window.JAVDB_RPT_MODAL.open('actor',{id:'" + locAva + "'})");
   await waitNode("!!document.querySelector('#rdStage .rd-actor-name')", 40, 500);
+  await waitNode("(function(){var i=document.querySelector('#rdStage .rd-ava');return i&&i.naturalWidth>0})()", 40, 200);
   const la = await ev("(function(){var i=document.querySelector('#rdStage .rd-ava');return i?((i.getAttribute('src')||'')+'|'+(i.naturalWidth||0)):''})()");
   ok('在盘的女优头像走 assets/avatars 并解码', la.indexOf('assets/avatars/') === 0 && Number(la.split('|')[1] || 0) > 0, la + ' @' + locAva);
   await shot('rdv_08_local_assets.png');

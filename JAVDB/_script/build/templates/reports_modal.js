@@ -52,6 +52,11 @@
   var SVG_FALLBACK = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><rect width="320" height="200" fill="#131624"/>' +
     '<text x="160" y="106" text-anchor="middle" fill="#4b5168" font-size="34" font-family="sans-serif">JavDB</text></svg>');
+  var PH_COVER = 'data/site/ph_cover.svg';
+  var PH_AVATAR = 'data/site/ph_avatar.svg';
+  function imgMode() {
+    try { return localStorage.getItem('javdb_img_mode') === 'remote' ? 'remote' : 'local'; } catch (e) { return 'local'; }
+  }
 
   /* ---------------- 小工具 ---------------- */
   function esc(s) {
@@ -64,18 +69,21 @@
   function splitNames(s) {
     return String(s || '').split(/[\/、,，|]+/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x !== '-' && x.length < 30; });
   }
-  function imgTag(srcs, cls, alt) {
+  function imgTag(srcs, cls, alt, ph, keepRemote) {
     var list = uniqFilter([].concat(srcs).filter(Boolean));
-    if (!list.length) return '<img class="' + (cls || '') + '" src="' + SVG_FALLBACK + '" alt="' + esc(alt || '') + '">';
+    ph = ph || PH_COVER;
+    if (!list.length) return '<img class="' + (cls || '') + '" src="' + esc(ph) + '" alt="' + esc(alt || '') + '"' +
+      (keepRemote ? ' data-keep-remote="1"' : '') + '>';
     return '<img class="' + (cls || '') + '" src="' + esc(list[0]) + '" alt="' + esc(alt || '') + '" loading="lazy" ' +
-      'referrerpolicy="no-referrer" data-alt="' + esc(JSON.stringify(list.slice(1))) + '" onerror="window.__rdImgErr(this)">';
+      'referrerpolicy="no-referrer" data-ph="' + esc(ph) + '"' + (keepRemote ? ' data-keep-remote="1"' : '') +
+      ' data-alt="' + esc(JSON.stringify(list.slice(1))) + '" onerror="window.__rdImgErr(this)">';
   }
   window.__rdImgErr = function (img) {
     try {
       var a = JSON.parse(img.getAttribute('data-alt') || '[]');
       if (a.length) { img.setAttribute('data-alt', JSON.stringify(a.slice(1))); img.src = a[0]; return; }
     } catch (e) { }
-    img.onerror = null; img.src = SVG_FALLBACK;
+    img.onerror = null; img.src = img.getAttribute('data-ph') || SVG_FALLBACK;
   };
   function copyText(t, done) {
     var ok = function () { done && done(); };
@@ -167,9 +175,10 @@
     var ext = EXT[code] || null;
     var names = (p.actors && p.actors.length) ? p.actors.slice() : splitNames((ext && ext.actor) || '');
     var bh = BY_HASH[hash] || {};              // 静态锚点/落图信息（local 由 reports_assets.py 回填）
-    var cover = uniqFilter([
-      bh.local, loc && loc.local, p.cover_url, loc && loc.img, ext && ext.img, p.alt_cover_url, p.thumb_url
-    ]);
+    // 严格本地/联网：本地模式只列本地封面（没有就显示占位图），联网模式才列远程封面
+    var cover = imgMode() === 'remote'
+      ? uniqFilter([p.cover_url, bh.cover, loc && loc.img, ext && ext.img, p.alt_cover_url, p.thumb_url])
+      : uniqFilter([bh.local, loc && loc.local]);
     return {
       hash: hash, code: code || hash || '—',
       title: (loc && loc.title) || (ext && ext.title) || p.title || '',
@@ -223,9 +232,12 @@
     else codes = localCodesByActor(name);
     var extra = [];
     codes.forEach(function (c) { if (!MOVIES[c]) extra.push(c); });
+    var avatar = imgMode() === 'remote'
+      ? uniqFilter([(p && p.avatar), (loc && loc.avatar)])
+      : uniqFilter([(p && p.avatar_local), (loc && loc.avatar_local)]);
     return {
       id: id, name: name || '—',
-      avatar: uniqFilter([(p && p.avatar_local), (loc && loc.avatar_local), (p && p.avatar), (loc && loc.avatar)]),
+      avatar: avatar,
       gain: p && p.gain, sub: p && p.sub, tags: (p && p.tags) || [], debut: p && p.debut,
       ctx: (p && p.ctx) || [], medal: p && p.medal,
       works: hashes.map(function (h) { return movieModel({ hash: h }); }),
@@ -319,14 +331,15 @@
     var w = win('smp', bucket(code)) || {}, urls = w[code] || [];
     if (!urls.length) return '<div class="rd-mag-empty">本地剧照库暂无该番号记录</div>';
     return '<div class="rd-smp-g">' + urls.slice(0, 24).map(function (u) {
-      return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + imgTag(u, '', code) + '</a>';
+      // 剧照预览同 index.html：只引用 DMM 远程地址，不参与本地/联网切换
+      return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + imgTag(u, '', code, PH_COVER, true) + '</a>';
     }).join('') + '</div>';
   }
 
   function workCard(m, rank) {
     var has = m.local || m.ext;
     return '<div class="rd-work" data-hash="' + esc(m.hash) + '" data-code="' + esc(m.code) + '" title="' + esc(m.code + ' ' + m.title) + '">' +
-      '<div class="rd-work-i">' + imgTag(m.cover, '', m.code) +
+      '<div class="rd-work-i">' + imgTag(m.cover, '', m.code, PH_COVER) +
       (rank ? '<span class="rk">#' + rank + '</span>' : '') +
       (has ? '<span class="lo">本地</span>' : '') + '</div>' +
       '<div class="rd-work-b"><div class="rd-work-n">' + esc(m.code) + '</div>' +
@@ -361,7 +374,7 @@
       '<button type="button" class="rd-x" title="关闭 (Esc)">×</button>' +
       '<div class="rd-pad">' +
       '<div class="rd-top">' +
-      '<div class="rd-cover">' + imgTag(m.cover, '', m.code) + flagsHTML(m) + '</div>' +
+      '<div class="rd-cover">' + imgTag(m.cover, '', m.code, PH_COVER) + flagsHTML(m) + '</div>' +
       '<div>' +
       '<div class="rd-code">' + esc(m.code) +
       (m.score != null ? '<span class="rd-sc">★ ' + Number(m.score).toFixed(2) + '</span>' : '') + '</div>' +
@@ -389,7 +402,7 @@
 
   function renderActor(a) {
     var head = '<div class="rd-actor-top">' +
-      imgTag(a.avatar, 'rd-ava', a.name) +
+      imgTag(a.avatar, 'rd-ava', a.name, PH_AVATAR) +
       '<div style="min-width:0">' +
       '<div class="rd-actor-name">' + esc(a.name) + (a.medal ? ' ' + esc(a.medal) : '') + '</div>' +
       (a.gain ? '<div class="rd-actor-sub">2026 涨粉 <strong>' + esc(a.gain) + '</strong></div>' : '') +

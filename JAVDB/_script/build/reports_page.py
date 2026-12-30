@@ -48,6 +48,10 @@ SITE = os.path.join(ROOT, "data", "site")
 TPL = os.path.join(SR, "build", "templates")
 ORIGIN = "https://javdb586.com"
 
+# 严格本地/联网模式的占位图（本地没有对应文件时显示，绝不联网加载远程封面/头像）
+PH_COVER = "data/site/ph_cover.svg"
+PH_AVATAR = "data/site/ph_avatar.svg"
+
 CODE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9 ._-]{2,}$")
 ANCHOR_RE = re.compile(r"<a\b([^>]*)>([\s\S]*?)</a>")
 HREF_RE = re.compile(r'href="([^"]*)"')
@@ -453,10 +457,11 @@ def core_html(html_text, year, urlmap=None):
     # 非弹窗范围的站内链接 → 原站绝对地址
     for kind in EXTERNAL_KINDS:
         out = out.replace('href="/%s/' % kind, 'href="%s/%s/' % (ORIGIN, kind))
-    # 本地图优先（只换此刻在盘的；搬走的保持远程，视觉一致）
+    # 严格本地模式：此刻在盘→本地图；不在盘→占位图（原远程地址存进 data-remote-src，
+    # 切「联网」时由注入层还原，本地模式下浏览器不会发起任何远程封面/头像请求）
     nloc = 0
-    if urlmap:
-        out, nloc = localize(out, urlmap)
+    if urlmap is not None:
+        out, nloc = strict_localize(out, urlmap)
 
     # 原页内联数据补一个 window 别名（弹窗层要读，但不动原页逻辑）
     alias = "const MOVIES_BY_TYPE = "
@@ -509,20 +514,119 @@ def local_url_map(year, only_disk=True):
     return m
 
 
-def localize(html, urlmap):
-    """把原页里成对双引号包住的远程图 URL 整体换成本地路径。
+IMG_TAG_RE = re.compile(r"<img\b[^>]*>")
+IMG_SRC_ATTR_RE = re.compile(r'(\ssrc=")([^"]+)(")')
 
-    一次替换同时覆盖两类落点：HTML 属性 src="https://…" 与内联 JSON 里
-    "cover_url":"https://…"（podium/gallery 卡片是原页 JS 现渲染的，只能改数据）。
-    只改引号内的整串，不动结构，视觉零差异。"""
-    n = 0
-    for url, loc in urlmap.items():
-        a, b = '"%s"' % url, '"%s"' % loc
-        c = html.count(a)
-        if c:
-            html = html.replace(a, b)
-            n += c
-    return html, n
+# 原页 imgFallback：本地模式直接落占位图，不沿 data-fallback/data-thumb 走远程
+_OLD_IMG_FALLBACK = """function imgFallback(img) {
+  const step = Number(img.dataset.fbStep || "0");
+  if (step === 0 && img.dataset.fallback && img.dataset.fallback !== img.src) {
+    img.dataset.fbStep = "1";
+    img.src = img.dataset.fallback;
+  } else if (step <= 1 && img.dataset.thumb && img.dataset.thumb !== img.src) {
+    img.dataset.fbStep = "2";
+    img.src = img.dataset.thumb;
+  } else {
+    img.onerror = null;
+    img.src = FALLBACK_SVG;
+  }
+}"""
+
+_NEW_IMG_FALLBACK = """function imgFallback(img) {
+  if (window.__rdImgMode !== "remote") {
+    img.onerror = null;
+    img.src = FALLBACK_SVG;
+    return;
+  }
+  const step = Number(img.dataset.fbStep || "0");
+  if (step === 0 && img.dataset.fallback && img.dataset.fallback !== img.src) {
+    img.dataset.fbStep = "1";
+    img.src = img.dataset.fallback;
+  } else if (step <= 1 && img.dataset.thumb && img.dataset.thumb !== img.src) {
+    img.dataset.fbStep = "2";
+    img.src = img.dataset.thumb;
+  } else {
+    img.onerror = null;
+    img.src = FALLBACK_SVG;
+  }
+}"""
+
+
+def _strict_movies_json(html, urlmap):
+    """MOVIES_BY_TYPE 每条补 cover_local（本地图或占位图），cover_url 保留远程供联网模式还原。"""
+    m = re.search(r"const MOVIES_BY_TYPE = (\{[\s\S]*?\});\n", html)
+    if not m:
+        raise SystemExit("原页里找不到 MOVIES_BY_TYPE，拒绝生成（结构变了？）")
+    mbt = json.loads(m.group(1))
+    nloc = nph = 0
+    for arr in mbt.values():
+        for v in arr:
+            if not isinstance(v, dict):
+                continue
+            cu = v.get("cover_url") or ""
+            loc = (urlmap.get(cu)
+                   or urlmap.get(v.get("alt_cover_url") or "")
+                   or urlmap.get(v.get("thumb_url") or ""))
+            if loc:
+                nloc += 1
+            else:
+                loc = PH_COVER
+                nph += 1
+            v["cover_local"] = loc
+    body = json.dumps(mbt, ensure_ascii=False, separators=(",", ":"))
+    out = html[:m.start(1)] + body + html[m.end(1):]
+    return out, nloc, nph
+
+
+def strict_localize(html, urlmap):
+    """严格本地/联网改写（替代旧的「只换在盘、其余保持远程」localize）。
+
+    1) 静态 <img src="https://…"> → 本地图或占位图 + data-remote-src 保留原远程地址；
+    2) MOVIES_BY_TYPE 补 cover_local，podium/gallery 的 Js 渲染模板改用 cover_local；
+    3) renderMovieSection 的 <img> 补 data-remote-src；
+    4) imgFallback 在本地模式直接落占位符，不再回退远程。
+    返回 (新 HTML, 改写处数)；处数=静态 img 改写数 + 片池补本地/占位条目数。
+    """
+    html, nloc, nph = _strict_movies_json(html, urlmap)
+
+    old_tpl = "'<img src=\"' + esc(v.cover_url) + '\" data-fallback=\"'"
+    new_tpl = ("'<img src=\"' + esc(v.cover_local || v.cover_url) + '\" data-remote-src=\"'"
+               " + esc(v.cover_url) + '\" data-fallback=\"'")
+    n_tpl = html.count(old_tpl)
+    if n_tpl != 2:
+        raise SystemExit("renderMovieSection 的 img 模板变了（期望 2 处，实际 %d 处）" % n_tpl)
+    html = html.replace(old_tpl, new_tpl)
+
+    if _OLD_IMG_FALLBACK not in html:
+        raise SystemExit("原页里的 imgFallback 函数变了，拒绝生成")
+    html = html.replace(_OLD_IMG_FALLBACK, _NEW_IMG_FALLBACK, 1)
+
+    n_img = 0
+
+    def repl(m):
+        nonlocal n_img
+        tag = m.group(0)
+        if "' +" in tag:                    # JS 模板字符串里的 <img>，上面已单独改写
+            return tag
+        if "data-remote-src=" in tag:
+            return tag
+        sm = IMG_SRC_ATTR_RE.search(tag)
+        if not sm:
+            return tag
+        url = sm.group(2)
+        if not url.startswith(("http://", "https://")):
+            return tag
+        cls = (CLASS_RE.search(tag) or [None, ""])[1]
+        is_avatar = ("/avatars/" in url) or ("avatar" in cls.lower())
+        loc = urlmap.get(url) or (PH_AVATAR if is_avatar else PH_COVER)
+        n_img += 1
+        return (tag[:sm.start()] + sm.group(1) + loc + sm.group(3) +
+                ' data-remote-src="' + url + '"' + tag[sm.end():])
+
+    html = IMG_TAG_RE.sub(repl, html)
+    log("严格本地改写：静态 img %d 张，片池 cover_local 本地 %d / 占位 %d 部"
+        % (n_img, nloc, nph))
+    return html, nloc + nph
 
 
 def transform(html_text, year, version, urlmap=None):
@@ -552,7 +656,7 @@ def transform(html_text, year, version, urlmap=None):
     if k < 0:
         raise SystemExit("原页没有 </body>")
     out = out[:k] + inject + out[k:]
-    log("克隆页 %d KB -> %d KB（原页 %.1f KB，注入 %.1f KB，本地图改写 %d 处）"
+    log("克隆页 %d KB -> %d KB（原页 %.1f KB，注入 %.1f KB，本地/占位改写 %d 处）"
         % (n0 // 1024, len(out) // 1024, n0 / 1024.0, (len(out) - n0) / 1024.0, nloc))
     return out
 
@@ -599,9 +703,9 @@ def main():
 
     version = time.strftime("%Y%m%d")
     build_js(year, data, version)
-    urlmap = {} if a.no_localize else local_url_map(year)
-    if urlmap:
-        log("本地图映射 %d 条（此刻在盘的才换）" % len(urlmap))
+    urlmap = None if a.no_localize else local_url_map(year)
+    if urlmap is not None:
+        log("本地图映射 %d 条（此刻在盘的才本地化，其余落占位图）" % len(urlmap))
     out_html = os.path.join(ROOT, "reports%s.html" % year)
     body = transform(html_text, year, version, urlmap)
     if os.path.isfile(out_html):

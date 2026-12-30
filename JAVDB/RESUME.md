@@ -504,7 +504,9 @@ node _script/verify/reports_modal_check.js                     # CDP 端到端�
   3. `<body>` 最前注入**通用站点导航 `.sitenav`**（与 `index.html` 同款，模板 `templates/reports_sitenav.{html,css,js}`）：
      `收藏/片单/TOP250` 指向 `index.html?view=collection|mylist|top250`（index 底部支持 `?view=` 直开对应视图），
      `年度大赏` 指向 `reports<年>.html` 并高亮；「本地 / 联网」切换读写与 index 相同的 `javdb_img_mode`，
-     按 `JAVDB_RPT_PAGE` 的 local↔远程映射即时对调页面所有 `<img>`（MutationObserver 覆盖 JS 动态渲染与弹窗）。
+     **严格语义**（2026-12-30）：本地模式只允许 `assets/` 本地图或占位图 `data/site/ph_cover.svg` /
+     `ph_avatar.svg`，没落盘的绝不发远程请求；原始远程地址存 `data-remote-src`，切「联网」时由
+     `reports_sitenav.js` 还原（MutationObserver 覆盖原页 JS 渲染与弹窗；弹窗剧照预览 DMM 远程图除外）。
      右侧「↺ 刷新/重置」按钮已按用户要求删除（2026-12-29），index 与年报页两边同步。
      ⚠ 年报页的 `:root` 变量（`--bg/--gold/…`）与 index 不同名，导航 CSS 颜色写死，不吃原页变量；
      另：原页 `.hero` 68px 顶留白是配旧 62px topbar 的，换通用导航后压紧为桌面 22px / ≤520px 14px；
@@ -516,7 +518,7 @@ node _script/verify/reports_modal_check.js                     # CDP 端到端�
 - **模板才是源文件**：`_script/build/templates/reports_modal.{css,js}` + `reports_sitenav.{html,css,js}`，
   改弹窗/导航改这里再重跑构建，**别改产物 HTML**。
   样式沿用原页 CSS 变量（`--gold/--bg-card/--radius`），所以弹窗看着像年报页自己的组件。
-- **影片弹窗**内容：封面（本地→jdbstatic covers→DMM alt→thumbs→SVG 的 onerror 链）、番号+评分+人评、
+- **影片弹窗**内容：封面（严格本地模式只走本地/占位图；联网模式走 cover_url→jdbstatic→DMM alt→thumbs→SVG 链）、番号+评分+人评、
   标题、演员 chip（可点→女优弹窗）、厂牌、发行日、想看/看过/浏览/源站磁力数、
   上榜位置（`MOVIES_BY_TYPE` 的赛道名次 + 静态锚点的 h3 区块名）、
   本地视频（解说/预告双 tab）、磁力（LTX + JavDB + JavBus，`mag_<b>.js` 分桶）、剧照（`smp_<b>.js` 分桶）、
@@ -537,9 +539,11 @@ node _script/verify/reports_modal_check.js                     # CDP 端到端�
 - 手机端（2026-12-29）：`index.html` 加 `@media(max-width:640px)` 布局重排——导航单行横滑不再折行压住视图头部、
   三视图头部按「一行一件事」重排、筛选 chips 横滑、弹层贴边；`reports2026.html` 用原页自带 1100/820/520 响应式 +
   弹窗层断点。体检：`node _script/verify/mobile_check.js [宽] [高]`（默认 390x844，手机断言；传 1280 800 跑桌面档）。
-- 验收基线（2026-12-29 三次）：`reports_modal_check.js` **49 项全过**；荣誉墙 5 张、片池卡片 20 张、女优锚点 52、
+- 验收基线（2026-12-30）：`reports_modal_check.js` **53 项全过**；荣誉墙 5 张、片池卡片 20 张、女优锚点 52、
   影片锚点 93（静态 73 + JS 20）；通用 `.sitenav`、4 分类链接、本地↔联网切换、无刷新按钮、`.topbar`/安全模式已移除；
-  赛道切换 / 可播筛选 / 6 个区块锚点 均不受影响；截图在 `_logs/shots/rdv_*.png`。
+  本地模式页面 206 张图 = 本地 61 + 占位 145 + 远程 0（片池 cover_local 本地 29 / 占位 71），
+  切联网后 206 张全远程，弹窗封面/头像同步严格切换；赛道切换 / 可播筛选 / 6 个区块锚点 均不受影响；
+  截图在 `_logs/shots/rdv_*.png`。
 - **封面 / 女优照片落本地**（2026-12-29 补）：原页用的是 `c0.jdbstatic.com` 远程图，断网就是白块，
   所以加了 `_script/build/reports_assets.py`，把年报这批图落到**全站同一套目录**里：
   ```bash
@@ -555,20 +559,26 @@ node _script/verify/reports_modal_check.js                     # CDP 端到端�
     403/404/410 记进 `data/state/avatars_unavailable.json` 不再重试；改清单前先快照 `_backup/<日期>/covers_manifest.json`。
   - 回填 `data/site/reports<年>_page.js`：`byHash[*].local`、`actors[*].avatar_local`。
     `reports_page.py` 重跑时 `build_js` 会**保住这些字段**，但按「此刻是否在盘」摘掉失效的 ——
-    所以「登记过但文件不在」的条目自动退回远程图，页面不会闪断图。
-  - `reports_page.py` 新增本地图改写：把成对双引号包住的远程图 URL 整串换成 `assets/...`，
-    **一次替换同时覆盖 HTML 属性 `src="…"` 和内联 JSON 里的 `"cover_url":"…"`**
-    （podium/gallery 卡片是原页 JS 现渲染的，只能改数据）；`--no-localize` 可关。
-    实测改写 154 处，静态区 61/206 张图走本地，片池 29/100 走本地，其余 145 张仍是远程（归档不在盘）。
-  - 弹窗层的图序：`byHash.local → movies.js local → 年报 cover_url → JavBus img → alt → thumb → SVG`，
-    女优头像 `actors[id].avatar_local → actors.js avatar_local → 年报 avatar`，靠 `imgTag` 的 onerror 链逐级回退。
+    所以「登记过但文件不在」的条目在本地模式显示占位图（不联网、不白块）。
+  - `reports_page.py` 的 `strict_localize()`（2026-12-30 取代旧 `localize()`）：
+    1. 静态 `<img src="https://…">` → 在盘换 `assets/...`、不在盘换 `data/site/ph_cover.svg` /
+       `ph_avatar.svg`，原地址写入 `data-remote-src`（实测 186 张静态图全部改写）；
+    2. `MOVIES_BY_TYPE` 每条补 `cover_local`（本地或占位），`renderMovieSection()` 模板改用
+       `v.cover_local` 并补 `data-remote-src`（片池 100 条里本地 29 / 占位 71）；
+    3. 原页 `imgFallback()` 打补丁：本地模式失败直接落 `FALLBACK_SVG`，不沿 `data-fallback/data-thumb` 走远程；
+    4. `<body>` 最前的导航模板带一段前置脚本同步 `window.__rdImgMode`；
+    5. 占位图 `data/site/ph_cover.svg` / `ph_avatar.svg` 进 git（`assets/` 被 ignore，不放进 assets）。
+    `--no-localize` 可关（保持原页远程图）。
+  - 弹窗层的图序严格跟随模式：本地模式封面只列 `byHash.local / movies.js local`、头像只列
+    `avatar_local`（缺图落占位图，`imgTag` 最终兜底到 `data-ph`）；联网模式才列
+    `cover_url → movies.js img → JavBus img → alt → thumb` / `年报 avatar → actors.js avatar`。
   - ⚠ `JAVDB/assets/` 在 `.gitignore` 第 34 行，图片本体**不进 git**，进 git 的只有清单与 page.js 的路径字段。
 - 2027 年：`reports_update.py --year=2027`（抓源页+补磁力）→ `reports_page.py --year=2027`（出克隆页）
   → `reports_assets.py --year=2027`（落图）→ 重跑一次 `reports_page.py --year=2027`（把 local 写进页面），
   最后在 index.html 顶部导航补一行 `<a href="reports2027.html">`。
 - 验收基线（2026-12-29 二次）：`verify_reports_clone.py` 仍逐字节相等（本地图改写计入预期改写）；
-  `reports_modal_check.js` **41 项全过**，新增 6 项落图断言（静态区本地图数、片池 cover_url 本地化比例、
-  naturalWidth 解码、在盘封面走 `assets/covers/35/FMDL-013.jpg`、在盘头像走 `assets/avatars/neRNX.jpg`）。
+  `reports_modal_check.js` 2026-12-30 升级为 **53 项全过**，新增严格本地/联网断言
+  （本地模式远程 src=0、占位 145、联网全远程、弹窗本地/远程双模式、在盘封面/头像解码）。
 
 ---
 

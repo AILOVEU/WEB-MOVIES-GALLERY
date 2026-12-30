@@ -1,8 +1,14 @@
 /* =====================================================================
    通用站点导航（reports<年>.html 版）—— 与 index.html 的 .sitenav 同款
    - 链接：收藏/片单/TOP250 → index.html?view=…；年度大赏 → 本页（高亮 on）
-   - 本地/联网：读写与 index.html 相同的 localStorage 键 javdb_img_mode，
-     按 JAVDB_RPT_PAGE 的 local ↔ 远程映射即时切换页面上的图片（含后续动态渲染）
+   - 本地/联网：读写与 index.html 相同的 localStorage 键 javdb_img_mode。
+     严格模式：
+       local  页面 <img> 只能是 assets/ 本地图或占位图（data/site/ph_*.svg），
+              没落盘的绝不发远程请求；构建期已把 src 写成本地/占位，
+              原远程地址存在 data-remote-src 上。
+       remote 用 data-remote-src（或反向映射 L2R）换回远程地址。
+     弹窗层动态插入的图片由 MutationObserver 兜住；标注 data-keep-remote 的
+     （如弹窗剧照预览 DMM 远程图）不参与切换。
    由 _script/build/reports_page.py 注入进 reports<年>.html，勿手改产物。
    ===================================================================== */
 (function () {
@@ -10,10 +16,13 @@
 
   var PAGE = window.JAVDB_RPT_PAGE || {};
   var MODE_KEY = 'javdb_img_mode';
-  var MODE = 'local';
-  try { MODE = localStorage.getItem(MODE_KEY) || 'local'; } catch (e) { }
+  var PH_COVER = 'data/site/ph_cover.svg';
+  var PH_AVATAR = 'data/site/ph_avatar.svg';
+  var MODE = window.__rdImgMode || 'local';
+  try { MODE = localStorage.getItem(MODE_KEY) === 'remote' ? 'remote' : 'local'; } catch (e) { }
+  window.__rdImgMode = MODE;
 
-  /* ---- 本地路径 ↔ 远程地址（反向映射） ---- */
+  /* ---- 本地路径 ↔ 远程地址（反向映射，兜底没有 data-remote-src 的老节点） ---- */
   var L2R = {}, R2L = {};
   function addPair(local, remotes) {
     if (!local) return;
@@ -35,17 +44,40 @@
     addPair(v.avatar_local, [v.avatar]);
   });
 
-  /* 图片模式：把当前页面上所有 img 的 src 在本地/远程之间对调 */
-  var busy = false;
-  function mapSrc(src) {
-    if (!src) return '';
-    if (MODE === 'remote') return L2R[src] || '';
-    return R2L[src] || '';
+  function isRemote(u) { return /^https?:\/\//i.test(u || ''); }
+  function isAvatar(remote, img) {
+    return /\/avatars\//.test(remote || '') || (img && /avatar/i.test(img.className || ''));
   }
+  function localFor(remote, img) {
+    return R2L[remote] || (isAvatar(remote, img) ? PH_AVATAR : PH_COVER);
+  }
+
+  /* 图片模式：本地模式只允许 assets/ 或占位图；联网模式换回 data-remote-src */
+  var busy = false;
   function applyOne(img) {
+    if (img.hasAttribute('data-keep-remote')) return;
     var cur = img.getAttribute('src') || '';
-    var next = mapSrc(cur);
-    if (next && next !== cur) img.setAttribute('src', next);
+    var remote = img.getAttribute('data-remote-src') || '';
+    if (!remote && isRemote(cur)) {
+      remote = cur;
+      img.setAttribute('data-remote-src', remote);
+    }
+    if (MODE === 'remote') {
+      if (remote) {
+        if (cur !== remote) img.setAttribute('src', remote);
+        return;
+      }
+      if (L2R[cur] && cur !== L2R[cur]) img.setAttribute('src', L2R[cur]);
+      return;
+    }
+    // local：绝不保留远程 src
+    if (isRemote(cur)) {
+      img.setAttribute('data-remote-src', cur);
+      remote = cur;
+    }
+    if (!remote) return;                     // 已经是本地 assets/ 或占位图
+    var target = localFor(remote, img);
+    if (target && cur !== target) img.setAttribute('src', target);
   }
   function applyAll(root) {
     if (busy) return;
@@ -80,6 +112,7 @@
   function setMode(m) {
     if (m !== 'local' && m !== 'remote') return;
     MODE = m;
+    window.__rdImgMode = MODE;
     try { localStorage.setItem(MODE_KEY, m); } catch (e) { }
     syncBtns();
     applyAll(document);
@@ -95,5 +128,5 @@
   }
 
   syncBtns();
-  if (MODE === 'remote') applyAll(document);
+  applyAll(document);
 })();
