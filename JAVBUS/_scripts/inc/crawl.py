@@ -259,6 +259,7 @@ def crawl_threads(cookie, pace, max_pages=5, only=None, pages=10):
     for idx, tid in enumerate(todo, 1):
         seen_pids = set()
         stop = False
+        unfinished = False   # 2026-12-31 修：page1 直接 FAIL 时别写断点（原代码嘴上 leave unfinished，手却无条件 mark）
         for page in range(1, max_pages + 1):
             path = os.path.join(POSTS_DIR, "%s_p%d.html" % (tid, page))
             if os.path.exists(path) and os.path.getsize(path) > 8000:
@@ -275,6 +276,7 @@ def crawl_threads(cookie, pace, max_pages=5, only=None, pages=10):
             if v in ("end", "fail"):
                 if v == "fail" and page == 1:
                     log("  tid %s page1 FAIL (leave unfinished)" % tid)
+                    unfinished = True
                     break
                 stop = True
             html = io.open(path, encoding="utf-8", errors="ignore").read() if os.path.exists(path) else ""
@@ -284,8 +286,9 @@ def crawl_threads(cookie, pace, max_pages=5, only=None, pages=10):
             seen_pids |= pids
             if stop:
                 break
-        with io.open(dp, "a", encoding="utf-8") as f:
-            f.write(tid + "\n")
+        if not unfinished:
+            with io.open(dp, "a", encoding="utf-8") as f:
+                f.write(tid + "\n")
         if idx % 10 == 0 or idx == len(todo):
             log("thread %d/%d done (last tid=%s, pages+pid=%d)" % (idx, len(todo), tid, len(seen_pids)))
 
