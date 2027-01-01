@@ -427,6 +427,19 @@ $py='python'; $w='<工程根>/script'   # 在本机：d:/workspace/z_WEB-MOVIES-
 > `python -c "import sys;sys.path.insert(0,'_script/build');import build_collection_js as b;print(b.bump_refs(html_files=('index.html',)))"`。
 > 不刷的话 `index.html` 里 `ltx.js?v=` 还是旧日期，浏览器吃缓存看不到新数据。
 
+> ⚠ **2026-12-28 二次迁移 + 2027-01-01 逆出 claim**：items 的 `link` 全部改传空串，链接本体挪进 `res:` 资源系统
+> （items 里每部带 `resources:[{id,name,type,size,pending}]` + `linkId` 主资源 id）。
+> 领取通道：`POST /api/resources/claim` body `{items:[{code,resourceId}]}`，走同款 ECDH 加密会话；
+> 响应 `{results:[{code,resourceId,link}], newlyClaimed, quota, releaseToken}`。
+> 配额：匿名 tier0 60 条/天；登录后 tier1 120 条/天（`GET /api/auth/me` 的 `resourceQuota`；登录态养在 `_pipeline/ltx_chrome`）。
+> **每日 LTX 流程（2027-01-01 起）**：
+> ① `node _script/cookie/ltx_harvest.js 9333`（或 9334）全量存档 `_pipeline/<日期>/items_all.json`（哪怕 link 仍空也要存，拿 resources/linkId 清单）；
+> ② `python _script/crawl/ltx_claim_update.py --port=<端口>`：读当日 items_all 带 resources 的作品，优先级 movies.js 命中（added_at 倒序）→
+>    ltx.js 里没有的新番号 → 其余；写 `claim_plan.json` → 调 `_script/cookie/ltx_claim.js` 按剩余配额批量 claim（每批 10、间隔 0.4s）→
+>    结果去重并入 `ltx.js`（只增不删，备份 `_backup/<日期>/ltx.js`）→ 自动 `bump_refs(html_files=('index.html',))`；`--max=N` 可限额，`--dry-run` 只看计划；
+> ③ `python _script/crawl/ltx_merge_harvest.py --dry-run` 照跑兜底（有非空 link 时照常收）。
+> 2027-01-01 首跑：733 带 resources 作品，配额 120 → claim 115 条返回链接、去重后 +70 链接（总 11102 番号 / 11583 链接），剩 5。
+
 历史（接口停用前）做法，留档：`ltx_fetch.py`（源 `https://ltx.libray.workers.dev/api/items`，走代理、不要 cookie）。
 它把远端 `code -> links` 按「只增不删」并进 `ltx.js`：**新番号整条追加，旧番号只补没见过的链接**，
 旧链接与旧番号永远保留；改前快照落 `_backup/<日期>/ltx.js`，原始响应落 `_pipeline/<日期>/ltx_items.json`。
