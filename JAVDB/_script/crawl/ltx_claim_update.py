@@ -75,11 +75,28 @@ def main():
     movies = load_js_var(os.path.join(ROOT, "data", "site", "movies.js"), "window.JAVDB_MOVIES") or {}
     ltx = ltx_fetch.load_existing()
 
+    # 当日已领过的番号（claim_result*.json 的 claimed）跳过，避免重跑空转
+    prior_claimed = set()
+    pdir = os.path.dirname(items_path)
+    for name in os.listdir(pdir):
+        if name.startswith("claim_result") and name.endswith(".json"):
+            try:
+                d0 = json.loads(io.open(os.path.join(pdir, name), encoding="utf-8").read())
+                for c0 in (d0.get("claimed") or []):
+                    if c0.get("code"):
+                        prior_claimed.add(c0["code"])
+            except Exception:
+                pass
+    if prior_claimed:
+        print("[plan] 当日已领过 %d 个番号，跳过" % len(prior_claimed))
+
     cand = []
     for it in items:
         code = (it.get("code") or "").strip()
         if not code or not code.isascii():
             # 非 ASCII / 空番号跳过（claim 按高 ASCII 番号索引）
+            continue
+        if code in prior_claimed:
             continue
         res = it.get("resources") or []
         if not res:
