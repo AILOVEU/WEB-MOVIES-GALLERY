@@ -79,6 +79,7 @@ const sleep = ms => new Promise(s => setTimeout(s, ms));
       if(e.encoding==='gzip')plain=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
       return JSON.parse(new TextDecoder().decode(plain));
     }
+    await session();
     window.__ltx.call=call;
     return 'new';
   })()`);
