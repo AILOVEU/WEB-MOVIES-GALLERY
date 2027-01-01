@@ -90,13 +90,24 @@ def main():
     if prior_claimed:
         print("[plan] 当日已领过 %d 个番号，跳过" % len(prior_claimed))
 
+    # 跨天持久「已尝试」名单：领过或试过（pending 无链接）的番号以后不再重跑（2027-01-01 定）
+    ATTEMPTED_PATH = os.path.join(ROOT, "data", "state", "ltx_claim_attempted.json")
+    attempted = {}
+    if os.path.isfile(ATTEMPTED_PATH):
+        try:
+            attempted = json.loads(io.open(ATTEMPTED_PATH, encoding="utf-8").read()) or {}
+        except Exception:
+            attempted = {}
+    if attempted:
+        print("[plan] 历史已尝试 %d 个番号，不再重跑" % len(attempted))
+
     cand = []
     for it in items:
         code = (it.get("code") or "").strip()
         if not code or not code.isascii():
             # 非 ASCII / 空番号跳过（claim 按高 ASCII 番号索引）
             continue
-        if code in prior_claimed:
+        if code in prior_claimed or code in attempted:
             continue
         res = it.get("resources") or []
         if not res:
@@ -136,6 +147,18 @@ def main():
 
     doc = json.loads(io.open(out_path, encoding="utf-8").read())
     claimed = doc.get("claimed") or []
+    # 把本轮真正试过的番号写进持久「已尝试」名单（含 pending 无链接的），之后不再重跑
+    today_s = time.strftime("%Y-%m-%d")
+    for c0 in (doc.get("attempted") or []):
+        if c0:
+            attempted[c0] = today_s
+    for c0 in claimed:
+        if c0.get("code"):
+            attempted[c0["code"]] = today_s
+    if attempted:
+        io.open(ATTEMPTED_PATH, "w", encoding="utf-8").write(
+            json.dumps(attempted, ensure_ascii=False, sort_keys=True))
+        print("[plan] 已尝试名单累计 %d 个番号 -> %s" % (len(attempted), ATTEMPTED_PATH))
     new_codes = new_links = 0
     touched = set()
     merged = ltx

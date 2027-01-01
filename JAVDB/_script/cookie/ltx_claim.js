@@ -93,12 +93,13 @@ const sleep = ms => new Promise(s => setTimeout(s, ms));
   if (budget <= 0) { console.log('配额为 0，未调用 claim'); fs.writeFileSync(OUT, JSON.stringify({quota_before: q0, claimed: [], newlyClaimed: [], errors: ['no_quota']})); ws.close(); process.exit(0); }
   // 逐批扫完整 plan，直到配额花完 / claimed 达到 budget / 计划扫完（有些条目 pending 不给链接且不扣配额）
   const todo = plan;
-  const claimed = [], newly = [], errors = [];
+  const claimed = [], newly = [], errors = [], attempted = [];
   let lastQuota = q0;
   for (let off = 0; off < todo.length; off += BATCH) {
     if (claimed.length >= budget) break;
     if (lastQuota.remaining != null && lastQuota.remaining <= 0) break;
     const chunk = todo.slice(off, off + BATCH);
+    for (const x of chunk) if (x && x.code) attempted.push(x.code);
     const body = { items: chunk.map(x => x.resourceId ? { code: x.code, resourceId: x.resourceId } : { code: x.code }) };
     const out = JSON.parse(await ev(`(async()=>{try{return JSON.stringify(await window.__ltx.call('POST','/api/resources/claim',${JSON.stringify(body)}))}catch(e){return JSON.stringify({err:'EXC '+e.message})}})()`));
     if (out.err) { errors.push({offset: off, err: out.err}); console.error('ERR @', off, out.err); break; }
@@ -108,7 +109,7 @@ const sleep = ms => new Promise(s => setTimeout(s, ms));
     console.log('progress', Math.min(off + chunk.length, todo.length), '/', todo.length, 'claimed:', claimed.length, 'remaining:', lastQuota.remaining);
     await sleep(PACE_MS);
   }
-  const doc = { at: new Date().toISOString(), quota_before: q0, quota_after: lastQuota, planned: todo.length, claimed, newlyClaimed: newly, errors };
+  const doc = { at: new Date().toISOString(), quota_before: q0, quota_after: lastQuota, planned: todo.length, attempted, claimed, newlyClaimed: newly, errors };
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(doc, null, 1));
   console.log('DONE claimed=' + claimed.length + ' newly=' + newly.length + ' -> ' + OUT);

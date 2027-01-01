@@ -439,6 +439,8 @@ $py='python'; $w='<工程根>/script'   # 在本机：d:/workspace/z_WEB-MOVIES-
 >    结果去重并入 `ltx.js`（只增不删，备份 `_backup/<日期>/ltx.js`）→ 自动 `bump_refs(html_files=('index.html',))`；`--max=N` 可限额，`--dry-run` 只看计划；
 > ③ `python _script/crawl/ltx_merge_harvest.py --dry-run` 照跑兜底（有非空 link 时照常收）。
 > 2027-01-01 首跑：733 带 resources 作品，配额 120 → claim 115 条返回链接、去重后 +70 链接（总 11102 番号 / 11583 链接），剩 5。
+> 之后补跑匿名池 59 → 54 条（全重复），当日 733 个候选全部试过；「已尝试」名单持久化在
+> `data/state/ltx_claim_attempted.json`（code→首次尝试日期），之后 `ltx_claim_update.py` 永远跳过这些番号，只领新出现的资源作品。
 
 历史（接口停用前）做法，留档：`ltx_fetch.py`（源 `https://ltx.libray.workers.dev/api/items`，走代理、不要 cookie）。
 它把远端 `code -> links` 按「只增不删」并进 `ltx.js`：**新番号整条追加，旧番号只补没见过的链接**，
