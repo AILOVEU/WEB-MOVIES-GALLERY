@@ -89,7 +89,8 @@ const sleep = ms => new Promise(s => setTimeout(s, ms));
   if (me.err) { console.error('ERR /api/auth/me:', me.err); process.exit(3); }
   const q0 = me.resourceQuota || {};
   console.log('auth:', me.authenticated, 'tier:', q0.tier, 'limit:', q0.limit, 'remaining:', q0.remaining);
-  let budget = MAX_ARG > 0 ? MAX_ARG : (q0.remaining ?? 0);
+  const bonus0 = q0.monthlyBonus ? (q0.monthlyBonus.remaining ?? 0) : 0;
+  let budget = MAX_ARG > 0 ? MAX_ARG : ((q0.remaining ?? 0) + bonus0);
   if (budget <= 0) { console.log('配额为 0，未调用 claim'); fs.writeFileSync(OUT, JSON.stringify({quota_before: q0, claimed: [], newlyClaimed: [], errors: ['no_quota']})); ws.close(); process.exit(0); }
   // 逐批扫完整 plan，直到配额花完 / claimed 达到 budget / 计划扫完（有些条目 pending 不给链接且不扣配额）
   const todo = plan;
@@ -97,16 +98,21 @@ const sleep = ms => new Promise(s => setTimeout(s, ms));
   let lastQuota = q0;
   for (let off = 0; off < todo.length; off += BATCH) {
     if (claimed.length >= budget) break;
-    if (lastQuota.remaining != null && lastQuota.remaining <= 0) break;
+    const bonusLeft = lastQuota.monthlyBonus ? (lastQuota.monthlyBonus.remaining ?? 0) : 0;
+    if (lastQuota.remaining != null && lastQuota.remaining <= 0 && bonusLeft <= 0) break;
     const chunk = todo.slice(off, off + BATCH);
-    for (const x of chunk) if (x && x.code) attempted.push(x.code);
+    const before = claimed.length;
     const body = { items: chunk.map(x => x.resourceId ? { code: x.code, resourceId: x.resourceId } : { code: x.code }) };
     const out = JSON.parse(await ev(`(async()=>{try{return JSON.stringify(await window.__ltx.call('POST','/api/resources/claim',${JSON.stringify(body)}))}catch(e){return JSON.stringify({err:'EXC '+e.message})}})()`));
     if (out.err) { errors.push({offset: off, err: out.err}); console.error('ERR @', off, out.err); break; }
+    if (out.error || out.reason) { errors.push({offset: off, error: out.error || '', reason: out.reason || ''}); console.error('ERR @', off, 'reason:', out.reason || out.error); break; }
     if (out.quota) lastQuota = out.quota;
+    for (const x of chunk) if (x && x.code) attempted.push(x.code);
     for (const r of (out.results || [])) if (r && r.link) claimed.push({ code: r.code, resourceId: r.resourceId || '', link: r.link });
     for (const c of (out.newlyClaimed || [])) newly.push(c);
     console.log('progress', Math.min(off + chunk.length, todo.length), '/', todo.length, 'claimed:', claimed.length, 'remaining:', lastQuota.remaining);
+    // 本批零收获且日配额已 0：说明月奖励没被放行/无可领，停止，避免空扫整张计划
+    if (claimed.length === before && lastQuota.remaining != null && lastQuota.remaining <= 0) { console.log('配额已用尽且本批无收获，停止'); break; }
     await sleep(PACE_MS);
   }
   const doc = { at: new Date().toISOString(), quota_before: q0, quota_after: lastQuota, planned: todo.length, attempted, claimed, newlyClaimed: newly, errors };

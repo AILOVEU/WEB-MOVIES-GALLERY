@@ -109,10 +109,11 @@ def main():
             continue
         if code in prior_claimed or code in attempted:
             continue
+        # 2027-01-02 起站方不再下发 resources 数组，主资源改在顶层 linkId（hasLink/linkType/linkPending）
         res = it.get("resources") or []
-        if not res:
-            continue
         rid = it.get("linkId") or (res[0].get("id") if isinstance(res[0], dict) else "")
+        if not rid:
+            continue
         cand.append({"code": code, "resourceId": rid or "", "added_at": it.get("added_at") or 0})
 
     # 优先级：movies 命中（新入库优先）→ ltx 里没有的新番号 → 其余（全部 added_at 倒序）
