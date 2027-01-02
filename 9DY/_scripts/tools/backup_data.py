@@ -9,6 +9,8 @@
   _rawdata/_raw_posts.json        -> _raw_posts.json.pre-update.bak
   _rawdata/details.json           -> details.json.pre-update.bak
   _rawdata/magnets.json           -> magnets.json.pre-update.bak
+  _rawdata/shots_downloaded.json  -> shots_downloaded.json.pre-update.bak（剧照下载账本）
+  _rawdata/posters_downloaded.json -> posters_downloaded.json.pre-update.bak（海报下载账本）
 同时在同目录写 `manifest.txt`（文件清单 + 大小 + md5 + 源路径），便于日后确认备份时刻的状态。
 
 用法:
@@ -47,6 +49,8 @@ TARGETS = [
     ("_raw_posts.json", meta_file(GDIR, "_raw_posts.json")),
     ("details.json", meta_file(GDIR, "details.json")),
     ("magnets.json", meta_file(GDIR, "magnets.json")),
+    ("shots_downloaded.json", meta_file(GDIR, "shots_downloaded.json")),
+    ("posters_downloaded.json", meta_file(GDIR, "posters_downloaded.json")),
 ]
 
 rows = []

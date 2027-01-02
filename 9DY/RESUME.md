@@ -18,11 +18,11 @@
 |---|---|---|---|
 | `index.html` | ✅ | 单页画廊（框架 + 交互，约 30KB）。**页面框架手工维护、不由脚本生成**（旧单体页生成器已淘汰，无留档） | 站点没了 |
 | `assets/images/` | ✅ | 海报 `{id}.jpg` | 卡片显示 🎬 占位；`pipeline/02_new_movies.py --backfill` 重下 |
-| `assets/screenshots/` | ✅ | 剧照 `{id}_{n}.jpg` | 弹层剧照丢失；`pipeline/05_download_shots.py` 重下 |
+| `assets/screenshots/` | ✅ | 剧照 `{id}_{n}.jpg` | 弹层剧照丢失；下载过再被移走的不会重下（见 `_rawdata/shots_downloaded.json` 账本） |
 | `data/data.js` | ✅ | `const DATA = [...]`，网站唯一数据源 | 页面空白报错 |
 | `data/remote_urls.js` | ✅ | 影片 id → 原站图片 URL 映射（约 216KB），供「图源: 原图」使用。由 `pipeline/08_build_remote_urls.py` 从 `_rawdata/` 离线生成（幂等） | 只能看本地图，按钮自动禁用 |
 | `_scripts/` | ❌ | 工具链，按功能分区：`common.py`（公共库）+ `skip_ids.txt`（配置）+ `README.md` + **`pipeline/01_…08_`**（8 个流水线阶段，序号即执行顺序）+ **`tools/`**（login / backup_data / replicate_gallery） | 无法再跑流水线 |
-| `_rawdata/` | ❌ | 原站与源数据：`pages/` 快照、`samples/`、`_raw_posts.json` / `details.json` / `magnets.json` | **需重抓**（REST + 详情页 + 磁力，部分依赖账号）；源站改版后不可复原 |
+| `_rawdata/` | ❌ | 原站与源数据：`pages/` 快照、`samples/`、`_raw_posts.json` / `details.json` / `magnets.json`、下载账本 `shots_downloaded.json` / `posters_downloaded.json` | **需重抓**（REST + 详情页 + 磁力，部分依赖账号）；源站改版后不可复原；账本丢失会导致已移走的图被重下 |
 | `_pipeline/` | ❌ | 过程文件，**文件名带日期前缀**：`YYYY-MM-DD_cookies_clean.txt`（每次登录留一份，读取自动取最新）、可选画廊级 `skip_ids.txt` | 需重新 `_scripts/tools/login.py`（当前有效期见第 9 节） |
 | `_logs/` | ❌ | 日志（**文件名强制日期前缀** `YYYY-MM-DD_*`）：`magnets-resp/` 响应快照、`shots/` 页面验证截图、`*_crawl_errors.txt`、`*_retry_log.txt` | **无任何数据丢失**，脚本自动重建 |
 | `_backup/` | ❌ | 备份按日期分目录：`_backup/YYYY-MM-DD/<原名>.bak` + 同目录 `manifest.txt`（清单/md5）。基准由步骤 0 按需生成，与现行相同的副本不留档（当前为空） | 不丢业务数据，失去回退与 diff 基准 |
@@ -34,14 +34,14 @@
 
 收录 **2441** 部（源站 2448 帖中排除了 7 篇教程/说明类非影片帖，见 `_scripts/skip_ids.txt`）｜
 海报引用 **2439**（本机 assets/images 仅存增量新图，历史海报已外迁；2 部无封面 + 7 张属被排除帖）｜
-剧照引用 **2764**（本机 assets/screenshots 2769 个文件，其中 5 张源站 404）｜最新 id **21825**（2026-12-27）。
+剧照引用 **2764**（本机 assets/screenshots 2748 个文件；21 张已下载后被移走，记入下载账本不再重下；5 张源站 404）｜最新 id **21825**（2026-12-27）。
 
 数字别凭印象改，随时重算：
 
 ```bash
 grep -c '"p": "assets/images/' data/data.js         # 有海报的记录数 → 2439
 grep -o '"assets/screenshots/' data/data.js | wc -l # 剧照引用数 → 2764
-ls assets/images | wc -l ; ls assets/screenshots | wc -l   # 本机文件数 → 13 / 2769（历史海报已外迁）
+ls assets/images | wc -l ; ls assets/screenshots | wc -l   # 本机文件数 → 0 / 2748（历史海报已外迁；21 张剧照已移走）
 python _scripts/pipeline/02_new_movies.py --dry-run             # 已收录/帖数/新片数/排除命中一行看完
 ```
 
@@ -85,15 +85,15 @@ Python 3 标准库（海报裁剪可选 PIL）；全部支持 `--dir=<画廊目�
 |---|---|
 | `common.py` | 目录解析 / HTTP / data.js 读写 / 路径常量 / `read_skip_ids()`（取路径用 `datajs_path()`→`data/data.js`、`meta_file()`→`_rawdata/*.json`、`log_file()`；落盘只能走 `atomic_write()`；排除清单读 `_scripts/skip_ids.txt` 并与 `<画廊>/_pipeline/skip_ids.txt` 取并集） |
 | `pipeline/01_fetch_meta.py` | `--update [--max-pages=N]` 抓新帖｜`--fix-img` 只给空 `img` 条目补图 URL｜`--retitle` 离线从 `full_title` 重算片名/年份/地区/类型 → `_rawdata/_raw_posts.json` |
-| `pipeline/02_new_movies.py` | 新片海报 + 基础记录追加｜`--dry-run`｜`--limit=N`｜`--backfill` 补齐已收录但本地缺失的海报（并回写 `p`）；自动跳过排除清单里的非影片帖 |
+| `pipeline/02_new_movies.py` | 新片海报 + 基础记录追加｜`--dry-run`｜`--limit=N`｜`--backfill` 补齐已收录但本地缺失的海报（并回写 `p`；账本 `posters_downloaded.json` 里已下载过的（含移走的）不重下）；自动跳过排除清单里的非影片帖 |
 | `pipeline/03_crawl_pages.py` | 详情页 HTML（断点续传）｜`--ids=` `--ids-file=` `--limit=` `--workers=` → `_rawdata/pages/`，失败清单 `_logs/<今日>_crawl_errors.txt` |
 | `pipeline/04_parse_details.py` | 全量解析页面 → `_rawdata/details.json`（导演/编剧/又名/简介/剧照清单，幂等） |
-| `pipeline/05_download_shots.py` | 下载剧照 → `assets/screenshots/`（断点续传，URL 自动 percent-encode，`--ids=`） |
+| `pipeline/05_download_shots.py` | 下载剧照 → `assets/screenshots/`（断点续传 + 账本 `shots_downloaded.json` 跳过已下载过的（含移走的）；URL 自动 percent-encode，`--ids=`） |
 | `tools/login.py` | `python _scripts/tools/login.py <账号> <密码>` AJAX 登录 → `_pipeline/<今日>_cookies_clean.txt`（按日期留档） |
 | `pipeline/06_magnets.py` | 磁力扫描 → `_rawdata/magnets.json`｜Cookie 自动取 `_pipeline/` 下最新一份 `*_cookies_clean.txt`｜`--ids=` `--force` `--click2`（0 金币二次点击）`--refetch-no-magnet`（重扫 VIP/空/错）`--test=<id>`｜`--log-dir=` 改快照位置（默认 `_logs/magnets-resp/`，文件名带日期前缀） |
 | `pipeline/07_build_datajs.py` | 合并 details + magnets → `data/data.js`（幂等）｜`--fill-basic` 另用元数据**只填空白**基数字段（t/y/r/g/s/v/b/db/a/dr/du/lb）｜`--clean-basic` 清洗存量脏值（只截断到下一个标签/去尾部「更多…」，不覆写，幂等）
 | `pipeline/08_build_remote_urls.py` | 从 `_raw_posts.json`（海报 `img`）+ `details.json`（剧照 `shots`）生成 `data/remote_urls.js`（id → 原图 URL，uploads 公共前缀去重；离线、幂等）｜新增影片后重跑一次即可
-| `tools/backup_data.py` | **流水线步骤 0**：先建 `_backup/<当天日期>/`，再把 `data.js` 与三个源数据 JSON 备份进去（保留原名 + 同目录写 `manifest.txt` 清单/md5）｜`--day=` `--reason=`；内容相同跳过、变化则刷新当日快照 |
+| `tools/backup_data.py` | **流水线步骤 0**：先建 `_backup/<当天日期>/`，再把 `data.js`、三个源数据 JSON 与两份下载账本备份进去（保留原名 + 同目录写 `manifest.txt` 清单/md5）｜`--day=` `--reason=`；内容相同跳过、变化则刷新当日快照 |
 | `tools/replicate_gallery.py` | `--to=<目标>` 复刻成品画廊（只带 `index.html` `RESUME.md` `assets/` `data/data.js` `data/remote_urls.js`）｜`--limit=N` 取最新 N 部裁剪｜`--no-shots`｜`--dry-run` |
 
 ## 7. 流水线（全量重建 / 增量更新）
@@ -165,14 +165,17 @@ python -X utf8 $S/pipeline/08_build_remote_urls.py --dir=$D                   # 
   `details.json` 自身也有 150+ 条把简介/年份并进了字段，覆写会把本来干净的值改坏。
 - **磁力扫描出错 ≠ 无磁力**：`magnets.json` 里 `state=error`（超时/断连）的记录在 data.js 中保持 `mg` 缺失（未扫描），
   不会被当成 `mg=""` 确认无磁；重扫用 `pipeline/06_magnets.py --refetch-no-magnet --states=error`。
+- **下载账本**：`_rawdata/shots_downloaded.json`（剧照）与 `_rawdata/posters_downloaded.json`（海报）记录成功下载过的文件名。
+  02 / 05 脚本命中账本即跳过，即使本地文件已被移走也不重下；只下账本里没有的新缺。
+  账本缺失时会用磁盘现有文件自动补记；想强制重下某张，从账本 JSON 删掉对应文件名即可。
 
 ## 10. 已知基线（非缺陷，勿反复排查）
 
-- 4 张剧照永久缺失（源站 404）：`13727_1.jpg`、`4416_1.jpg`、`4421_1.jpg`、`4426_1.jpg`。
+- 5 张剧照永久缺失（源站 404）：`13727_1.jpg`、`3948_2.jpg`、`4416_1.jpg`、`4421_1.jpg`、`4426_1.jpg`。
   前端已做 `onerror` 兜底（隐藏 + 重算计数），不会再显示破图；但打开对应弹层仍会有 1 次 404 探测。
 - 2 部无封面（`p=""`）：19266《阎魔神女》、12707《艳女十八招》；`pipeline/02_new_movies.py` 对这类报
   `poster FAIL ... no-url` 属正常（源站本身无图），不是抓取失败。
-- `assets/screenshots/` 约 517 个文件、`assets/images/` 7 个文件未被 data.js 引用（存量旧图 + 被排除帖子，别盲目清）。
+- `assets/screenshots/` 约 10 个文件未被 data.js 引用（存量旧图 + 被排除帖子，别盲目清）。
 - 弹层剧照/海报已做 `onerror` 兜底（失败即隐藏，剧照全缺时整栏不展示），不会再出现破图。
 - **地区口径已统一**（2026-11-03）：地区 chip / 分类视图分组 / 筛选匹配共用 `regionKey()`（香港→中国香港、
   台湾→中国台湾、大陆/中国→中国大陆、去掉双语别名如 `菲律宾 Philippine`→`菲律宾`），三处数字一致（中国香港 992）。

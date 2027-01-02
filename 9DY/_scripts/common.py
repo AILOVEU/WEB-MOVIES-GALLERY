@@ -326,6 +326,27 @@ def atomic_write_json(path, obj, indent=None):
     return atomic_write(path, json.dumps(obj, ensure_ascii=False, indent=indent))
 
 
+def load_ledger(path):
+    """下载账本 JSON -> set[文件名]（文件缺失或损坏时返回空集）
+
+    账本记「曾经成功下载过的文件名」，文件后来被移走也仍算已下载，下载脚本不再重下。
+    """
+    if not os.path.exists(path):
+        return set()
+    try:
+        with open(path, encoding="utf-8") as f:
+            obj = json.load(f)
+    except Exception:
+        return set()
+    files = obj.get("files", []) if isinstance(obj, dict) else obj
+    return {x for x in files if isinstance(x, str)}
+
+
+def save_ledger(path, names, note=""):
+    """原子写下载账本 JSON（files 排序，输出稳定）"""
+    return atomic_write_json(path, {"note": note, "files": sorted(names)})
+
+
 def save_datajs(path, records):
     lines = [DATAJS_HEADER]
     for it in records:

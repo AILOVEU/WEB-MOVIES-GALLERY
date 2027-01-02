@@ -13,7 +13,7 @@ _scripts/
 │   ├── 02_new_movies.py         2  海报 + 基础记录  → assets/images/、data/data.js
 │   ├── 03_crawl_pages.py        3  详情页快照       → _rawdata/pages/
 │   ├── 04_parse_details.py      4  解析页面         → _rawdata/details.json   ← 离线可重跑
-│   ├── 05_download_shots.py     5  剧照             → assets/screenshots/
+│   ├── 05_download_shots.py     5  剧照（账本跳过已下载/移走）→ assets/screenshots/
 │   ├── 06_magnets.py            6  磁力扫描         → _rawdata/magnets.json
 │   ├── 07_build_datajs.py       7  合并             → data/data.js（幂等）
 │   └── 08_build_remote_urls.py  8  原图映射         → data/remote_urls.js（index.html「原图模式」用，幂等）
@@ -37,7 +37,7 @@ _scripts/
 | 2 新片 | `... 02_new_movies.py` | 先 `02_new_movies.py --dry-run` 看有没有新片，有才继续 |
 | 3 页面 | `... 03_crawl_pages.py` | `... 03_crawl_pages.py --ids=<新id>` |
 | 4 解析 | `... 04_parse_details.py` | 同左（全量重解析，幂等） |
-| 5 剧照 | `... 05_download_shots.py` | 同左（断点续传，只补新缺） |
+| 5 剧照 | `... 05_download_shots.py` | 同左（断点续传 + 账本 `_rawdata/shots_downloaded.json`，只补没下载过的新缺；已移走的不重下） |
 | 6 磁力 | `... 06_magnets.py` → `--click2` | `... 06_magnets.py --ids=<新id>`（VIP-only 不跑 click2） |
 | 7 合并 | `... 07_build_datajs.py` | 同左；改过解析规则时加 `--fill-basic` |
 | 8 原图映射 | `... 08_build_remote_urls.py` | 同左（读 _rawdata，离线可跑，幂等） |

@@ -6,24 +6,25 @@
 后续: 新 id 会自动被 crawl_pages / download_shots / magnets / build_datajs
       等脚本识别 (它们都基于 _raw_posts.json 的 id 列表 + 文件存在性断点续传),
       跑完一遍流水线后新影片即拥有详情/截图/磁力。
+海报下载走账本 <dir>/_rawdata/posters_downloaded.json: 以前下过的海报即使文件被移走也不重下。
 
 用法:
   python _scripts/pipeline/02_new_movies.py --dry-run      # 只报告有多少新影片, 不写任何文件
   python _scripts/pipeline/02_new_movies.py                # 下载新海报 + 追加记录到 data.js
   python _scripts/pipeline/02_new_movies.py --limit=10     # 只处理最新 10 部新片
-  python _scripts/pipeline/02_new_movies.py --backfill     # 不新增记录: 补齐已收录但本地海报文件缺失的影片
+  python _scripts/pipeline/02_new_movies.py --backfill     # 不新增记录: 补齐已收录但本地海报文件缺失的影片(账本里已下载过的不重下)
   python _scripts/pipeline/02_new_movies.py --dir=<画廊目录>
 
 新片判定会跳过排除清单里的 id（源站教程/说明等非影片帖）：
 工具链级 `_scripts/skip_ids.txt`（跟脚本走）+ 当前画廊追加的 `_pipeline/skip_ids.txt`。
 """
-import json, os, re, sys, io, time
+import json, os, re, sys, io, time, threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # -> _scripts/（common.py 所在）
 from common import (gallery_dir, datajs_path, meta_file, posters_dir, get,
                     load_datajs, save_datajs, sleep_polite, POSTER_PREFIX,
-                    has_flag, arg_int, read_skip_ids)
+                    has_flag, arg_int, read_skip_ids, load_ledger, save_ledger)
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 
@@ -31,6 +32,19 @@ GDIR = gallery_dir()
 RAW = meta_file(GDIR, "_raw_posts.json")
 DATAJS = datajs_path(GDIR)
 IMGDIR = posters_dir(GDIR)
+POSTER_LEDGER = meta_file(GDIR, "posters_downloaded.json")
+POSTER_LEDGER_NOTE = ("已成功下载过的海报文件名清单（含之后被移走的）；"
+                      "02_new_movies.py 命中即跳过，不再重下。想强制重下请删掉对应文件名。")
+
+_poster_lock = threading.Lock()
+poster_ledger = load_ledger(POSTER_LEDGER)
+_n_before = len(poster_ledger)
+for _fn in os.listdir(IMGDIR):      # 账本缺失/落后时用磁盘现有海报自动补记
+    _p = os.path.join(IMGDIR, _fn)
+    if _fn.endswith(".jpg") and os.path.isfile(_p) and os.path.getsize(_p) > 1024:
+        poster_ledger.add(_fn)
+if len(poster_ledger) != _n_before:
+    save_ledger(POSTER_LEDGER, poster_ledger, POSTER_LEDGER_NOTE)
 
 
 def make_cover(raw):
@@ -90,9 +104,12 @@ def record_from_item(it, have_poster):
 
 
 def download_poster(fid, url):
-    out = os.path.join(IMGDIR, f"{fid}.jpg")
+    fn = f"{fid}.jpg"
+    out = os.path.join(IMGDIR, fn)
     if os.path.exists(out) and os.path.getsize(out) > 1024:
         return True, "exists"
+    if fn in poster_ledger:          # 以前下过、现已被移走: 不重下
+        return True, "moved"
     if not url:
         return False, "no-url"
     import urllib.request
@@ -107,6 +124,10 @@ def download_poster(fid, url):
             data = make_cover(rawb) or rawb
             with open(out, "wb") as f:
                 f.write(data)
+            with _poster_lock:
+                if fn not in poster_ledger:
+                    poster_ledger.add(fn)
+                    save_ledger(POSTER_LEDGER, poster_ledger, POSTER_LEDGER_NOTE)
             return True, "ok"
         except Exception as e:
             last = e
@@ -119,12 +140,15 @@ def backfill_posters(items):
 
     下载成功后会回写 data.js 的 p 字段（只填空白, 不覆盖已有值）——
     否则补了图但页面依旧显示 🎬 占位。文件已在但 p 为空的记录也会被修正。
+    账本里已下载过的（文件后被移走）不重下, 计入「已下载移走」跳过。
     """
     have = {f[:-4] for f in os.listdir(IMGDIR)
             if f.endswith(".jpg") and f[:-4].isdigit()}
+    moved = {f[:-4] for f in poster_ledger
+             if f.endswith(".jpg") and f[:-4].isdigit()}
     records = load_datajs(DATAJS)
     by_id = {r["i"]: r for r in records}
-    todo, no_url, fixed_p = [], [], 0
+    todo, no_url, fixed_p, moved_skip = [], [], 0, 0
     for r in records:
         pid = str(r["i"])
         it = items.get(r["i"])
@@ -134,9 +158,12 @@ def backfill_posters(items):
                 r["p"] = "%s/%s.jpg" % (POSTER_PREFIX, pid)
                 fixed_p += 1
             continue
+        if pid in moved:
+            moved_skip += 1
+            continue
         (todo if url else no_url).append((pid, url))
-    print("已收录: %d | 本地海报: %d | 待补: %d | 元数据无图 URL: %d | 已补写 p 字段: %d"
-          % (len(records), len(have), len(todo), len(no_url), fixed_p))
+    print("已收录: %d | 本地海报: %d | 已下载移走(跳过): %d | 待补: %d | 元数据无图 URL: %d | 已补写 p 字段: %d"
+          % (len(records), len(have), moved_skip, len(todo), len(no_url), fixed_p))
     if no_url:
         print("  无 URL 的 id（先跑 _scripts/pipeline/01_fetch_meta.py --fix-img 补 URL）:",
               [p for p, _ in no_url][:20])
